@@ -67,3 +67,15 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+# Archivos de Windows
+desktop.ini
+**/desktop.ini
+
+# Archivos temporales de Qt Creator
+.qtcreator/
+*.pro.user
+*.pro.user.*
+
+# Ejecutables y archivos compilados
+bin/
+build/
