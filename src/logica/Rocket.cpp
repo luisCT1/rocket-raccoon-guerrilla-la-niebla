@@ -32,8 +32,8 @@ constexpr float RUIDO_DASH = 200.f;
 constexpr float CAIDA_RUIDO = 180.f;
 constexpr float TIEMPO_INVULNERABLE = 1.f;
 constexpr float AVISO_GRANADA = 0.5f;
-constexpr short MUNICION_MAX = 20;
-constexpr short GRANADAS_MAX = 6;
+constexpr short MUNICION_MAX = 30;
+constexpr short GRANADAS_MAX = 10;
 constexpr short VIDAS_MAX = 3;
 constexpr float DIAGONAL = 0.7071f;
 }
@@ -71,8 +71,6 @@ Rocket::Rocket(float x_, float y_)
       golpePendiente(false),
       recogidaPendiente(false),
       tipoRecogida(-1),
-      pasoPendiente(false),
-      pasoAcum(0.f),
       agachadoAntes(false),
       agacharPendiente(false),
       aterrizajePendiente(false),
@@ -147,19 +145,6 @@ void Rocket::actualizar(float dt) {
     intencionX = 0.f;
     intencionY = 0.f;
 
-    const bool camina = moviendose && tiempoDash <= 0.f && (cenital || enSuelo);
-    if (camina) {
-        pasoAcum += dt;
-        float cada = furioso ? 0.18f : 0.34f;
-        if (agachado && !furioso) cada = 0.52f;
-        if (pasoAcum >= cada) {
-            pasoAcum -= cada;
-            pasoPendiente = true;
-        }
-    } else if (tiempoDash <= 0.f) {
-        pasoAcum = 0.f;
-    }
-
     if (agachado != agachadoAntes)
         agacharPendiente = true;
     agachadoAntes = agachado;
@@ -197,7 +182,15 @@ Proyectil *Rocket::crearDisparo(float objX, float objY, bool furia) {
     const float dir = objX >= cx ? 1.f : -1.f;
     float bocaX = cx + dir * 42.f;
     float bocaY = y - 8.f;
-    if (agachado) {
+    if (cenital) {
+        const float origenY = y + alto * 0.5f;
+        float dx = objX - cx;
+        float dy = objY - origenY;
+        const float largo = std::sqrt(dx * dx + dy * dy);
+        const float escala = largo > 1.f ? 30.f / largo : 0.f;
+        bocaX = cx + dx * escala;
+        bocaY = origenY + dy * escala;
+    } else if (agachado) {
         bocaX = cx + dir * 34.f;
         bocaY = y + alto * 0.42f;
     } else if (furia) {
@@ -291,7 +284,7 @@ Proyectil *Rocket::lanzarGranada(float objX, float objY) {
     p->fijarBombeado(true);
     p->fijarTiempoVida(vuelo);
     p->fijarDestino(cx + dx, cy + dy);
-    p->agregarModelo(MovParabolico::haciaObjetivo(p->getX(), p->getY(), cx + dx - 8.f, cy + dy - 8.f, vuelo, GRAVEDAD));
+    p->agregarModelo(MovParabolico::haciaObjetivo(p->getX(), p->getY(), cx + dx - 8.f, cy + dy - 8.f, vuelo, cenital ? 0.f : GRAVEDAD));
     return p;
 }
 
@@ -447,12 +440,6 @@ short Rocket::consumirRecogida() {
     if (!recogidaPendiente) return -1;
     recogidaPendiente = false;
     return tipoRecogida;
-}
-
-bool Rocket::consumirPaso() {
-    const bool r = pasoPendiente;
-    pasoPendiente = false;
-    return r;
 }
 
 bool Rocket::consumirAgacharse() {

@@ -138,6 +138,17 @@ float Estructura::anguloVigilancia() const { return giro ? giro->angulo() : 0.f;
 float Estructura::getRadioCono() const { return radioCono; }
 float Estructura::getApertura() const { return apertura; }
 
+void Estructura::fijarResistencia(float valor) {
+    if (valor <= 0.f) throw std::invalid_argument("Estructura: la resistencia debe ser mayor que 0");
+    resistencia = valor;
+}
+
+void Estructura::fijarTamano(float ancho_, float alto_) {
+    if (ancho_ <= 0.f || alto_ <= 0.f) throw std::invalid_argument("Estructura: el tamaño debe ser mayor que 0");
+    ancho = ancho_;
+    alto = alto_;
+}
+
 void Estructura::fijarCadencia(float segundos) {
     if (segundos <= 0.f) throw std::invalid_argument("Estructura: la cadencia debe ser mayor que 0");
     cadencia = segundos;

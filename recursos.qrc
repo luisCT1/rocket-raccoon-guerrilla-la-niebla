@@ -15,9 +15,17 @@
     </qresource>
     <qresource prefix="/nivel3">
         <file alias="vegetacion.png">recursos/nivel3/sprint_Vegetacion.png</file>
-        <file alias="capitan.png">recursos/nivel3/sprint_capitan.png</file>
+        <file alias="capitan.png">recursos/nivel3/sprint_capitan_.png</file>
         <file alias="batalla.png">recursos/nivel3/sprites_cañones_y_efectos_de_batalla.png</file>
         <file alias="plataformas.png">recursos/nivel3/sprites_plataformas_boscosas.png</file>
+        <file alias="capitan_acciones.png">recursos/nivel3/sprint_capitan_.png</file>
+        <file alias="vida_capitan.png">recursos/nivel3/vida_capitan.png</file>
+    </qresource>
+    <qresource prefix="/nivel2">
+        <file alias="fondo.png">recursos/nivel2/fondo_nivel2.png</file>
+        <file alias="escenario.png">recursos/nivel2/sprites_escenario.png</file>
+        <file alias="rocket.png">recursos/nivel2/rocket_cenital.png</file>
+        <file alias="soldados.png">recursos/nivel2/soldado_cenital.png</file>
     </qresource>
     <qresource prefix="/menu">
         <file alias="fondo_menu.jpg">recursos/fondo_menu.jpg</file>
@@ -75,6 +83,10 @@
         <file alias="fondo.mp3">recursos/sonidos/fondo.mp3</file>
         <file alias="nivel1.mp3">recursos/sonidos/nivel1.mp3</file>
         <file alias="nivel2.mp3">recursos/sonidos/nivel2.mp3</file>
+        <file alias="rocket_rapido.mp3">recursos/sonidos/rocket_rapido.mp3</file>
+        <file alias="rocket_objetivo_menos.mp3">recursos/sonidos/rocket_objetivo_menos.mp3</file>
+        <file alias="rocket_acaba_tiempo.mp3">recursos/sonidos/rocket_acaba_tiempo.mp3</file>
+        <file alias="N2_voz_fuego.wav">recursos/sonidos/N2_voz_fuego.wav</file>
         <file alias="nivel3.mp3">recursos/sonidos/nivel3.mp3</file>
     </qresource>
 </RCC>

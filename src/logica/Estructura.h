@@ -55,6 +55,8 @@ public:
     float getApertura() const;
 
     void fijarCadencia(float segundos);
+    void fijarResistencia(float valor);
+    void fijarTamano(float ancho_, float alto_);
     void fijarCono(float radio, float apertura);
     void fijarVelocidadGiro(float omega);
 };

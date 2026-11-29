@@ -13,6 +13,7 @@
 #include "Sonido.h"
 
 #include <QFont>
+#include <QFontMetrics>
 #include <QImage>
 #include <QGraphicsEllipseItem>
 #include <QGraphicsPixmapItem>
@@ -220,12 +221,12 @@ QPixmap pieza(const QPixmap &hoja, const QRect &zona) {
 }
 }
 
-EscenaPenon::EscenaPenon() {
+EscenaPenon::EscenaPenon(short dificultad) {
     setSceneRect(0, 0, 3920, 720);
     setBackgroundBrush(QColor(150, 176, 186));
     sonidos = new Sonido(this, NIVEL_PENON);
     juego = new Juego();
-    juego->iniciarNivel(NIVEL_PENON, DIF_NORMAL);
+    juego->iniciarNivel(NIVEL_PENON, dificultad);
     nivel = dynamic_cast<NivelPenon *>(juego->nivelActivo());
     if (nivel)
         setSceneRect(0, 0, nivel->getAnchoMundo(), nivel->getAltoMundo());
@@ -255,23 +256,36 @@ void EscenaPenon::cargarSprites() {
     rocketDanio = cuadros(rocket, {QRect(522, 960, 148, 151), QRect(684, 960, 147, 151)}, false);
     rocketMuerte = cuadros(rocket, {QRect(684, 960, 147, 151), QRect(851, 960, 154, 151)}, false);
 
-    const QPixmap capitan(QStringLiteral(":/nivel3/capitan.png"));
-    capitanCamina = cuadros(capitan, {QRect(16, 24, 123, 165), QRect(183, 24, 120, 165), QRect(354, 24, 115, 165),
-                                       QRect(518, 24, 121, 165), QRect(699, 24, 98, 165), QRect(865, 24, 104, 165)});
-    capitanEspera = cuadros(capitan, {QRect(24, 215, 109, 165), QRect(197, 215, 106, 165),
-                                       QRect(368, 215, 100, 165), QRect(541, 215, 99, 165)});
-    capitanAcosa = cuadros(capitan, {QRect(8, 403, 155, 168), QRect(165, 403, 160, 168), QRect(330, 403, 170, 168),
-                                      QRect(505, 403, 170, 168), QRect(675, 403, 165, 168), QRect(845, 403, 170, 168)});
-    capitanCanon = cuadros(capitan, {QRect(15, 590, 146, 161), QRect(182, 590, 145, 161), QRect(349, 590, 152, 161),
-                                      QRect(524, 590, 124, 161), QRect(687, 590, 154, 161), QRect(855, 590, 122, 161)});
-    capitanGiro = cuadros(capitan, {QRect(21, 777, 132, 161), QRect(187, 777, 121, 161), QRect(349, 777, 150, 161),
-                                     QRect(515, 777, 157, 161), QRect(684, 777, 148, 161), QRect(851, 777, 159, 161)});
-    capitanTromba = cuadros(capitan, {QRect(16, 970, 144, 157), QRect(180, 970, 140, 157), QRect(353, 970, 143, 157),
-                                       QRect(523, 970, 137, 157), QRect(693, 970, 140, 157), QRect(851, 970, 152, 157)});
-    capitanRepliegue = cuadros(capitan, {QRect(18, 1159, 129, 154), QRect(186, 1159, 136, 154),
-                                          QRect(356, 1159, 140, 154), QRect(530, 1159, 133, 154)});
-    capitanMuerte = cuadros(capitan, {QRect(15, 1342, 117, 161), QRect(174, 1342, 118, 161), QRect(315, 1342, 115, 161),
-                                       QRect(468, 1342, 145, 161), QRect(638, 1342, 178, 161), QRect(830, 1342, 173, 161)});
+    const QPixmap capitan(QStringLiteral(":/nivel3/capitan_acciones.png"));
+    capitanEspera = cuadros(capitan, {QRect(71, 45, 114, 161), QRect(302, 45, 109, 161), QRect(513, 45, 106, 158),
+                                       QRect(754, 45, 115, 159), QRect(1000, 45, 107, 159), QRect(1255, 45, 109, 160),
+                                       QRect(1500, 45, 103, 161), QRect(1724, 46, 99, 160)}, false);
+    capitanCamina = cuadros(capitan, {QRect(71, 257, 115, 140), QRect(300, 257, 114, 135), QRect(511, 257, 110, 134),
+                                       QRect(752, 257, 114, 132), QRect(1000, 258, 111, 135), QRect(1256, 260, 106, 134),
+                                       QRect(1494, 263, 110, 131), QRect(1717, 265, 113, 129)}, false);
+    capitanTromba = cuadros(capitan, {QRect(70, 443, 110, 138), QRect(297, 451, 110, 131), QRect(506, 444, 110, 137),
+                                       QRect(752, 435, 106, 135), QRect(1001, 442, 106, 128), QRect(1250, 441, 113, 139),
+                                       QRect(1498, 450, 112, 131), QRect(1716, 458, 105, 123)}, false);
+    capitanSalto = cuadros(capitan, {QRect(71, 626, 89, 139), QRect(297, 634, 101, 125), QRect(512, 633, 103, 128),
+                                      QRect(752, 634, 106, 127), QRect(997, 632, 102, 126), QRect(1259, 639, 111, 128),
+                                      QRect(1507, 645, 113, 123), QRect(1730, 653, 92, 112)}, false);
+    capitanCanon = cuadros(capitan, {QRect(66, 815, 107, 150), QRect(286, 816, 150, 149), QRect(504, 818, 145, 149),
+                                      QRect(747, 816, 150, 151), QRect(991, 824, 154, 144), QRect(1254, 827, 140, 143),
+                                      QRect(1500, 835, 143, 132), QRect(1716, 834, 114, 137)}, false);
+    capitanAcosa = cuadros(capitan, {QRect(68, 1014, 125, 153), QRect(295, 1015, 139, 152), QRect(509, 1017, 147, 145),
+                                      QRect(763, 1017, 159, 144), QRect(988, 1020, 202, 145), QRect(1237, 1023, 195, 149),
+                                      QRect(1505, 1019, 104, 154)}, false);
+    capitanGiro = cuadros(capitan, {QRect(74, 1211, 116, 140), QRect(294, 1216, 147, 134), QRect(518, 1214, 178, 137),
+                                     QRect(761, 1218, 178, 134), QRect(981, 1218, 162, 135), QRect(1239, 1217, 148, 147)}, false);
+    capitanRepliegue = cuadros(capitan, {QRect(73, 1381, 116, 136), QRect(276, 1383, 124, 137), QRect(514, 1388, 135, 135),
+                                          QRect(759, 1394, 120, 129), QRect(995, 1397, 118, 128), QRect(1231, 1402, 121, 127),
+                                          QRect(1504, 1407, 116, 122)}, false);
+    capitanRueda = cuadros(capitan, {QRect(71, 1584, 115, 112), QRect(296, 1589, 111, 99), QRect(501, 1602, 125, 86),
+                                      QRect(769, 1618, 151, 70), QRect(979, 1628, 153, 62), QRect(1226, 1652, 140, 37),
+                                      QRect(1517, 1652, 122, 37)}, false);
+    capitanMuerte = cuadros(capitan, {QRect(76, 1757, 137, 113), QRect(283, 1757, 149, 112), QRect(479, 1760, 163, 112),
+                                       QRect(762, 1795, 136, 73), QRect(986, 1813, 162, 54), QRect(1236, 1821, 146, 44)}, false);
+    marcoVida = QPixmap(QStringLiteral(":/nivel3/vida_capitan.png"));
 
     const QPixmap batalla(QStringLiteral(":/nivel3/batalla.png"));
     canonCuadros = cuadros(batalla, {QRect(16, 31, 290, 245), QRect(320, 31, 300, 245),
@@ -330,150 +344,6 @@ void EscenaPenon::cargarSprites() {
 void EscenaPenon::prepararHud(const QPixmap &hoja) {
     if (!hoja.isNull())
         prepararMarcador(hoja.toImage().convertToFormat(QImage::Format_ARGB32), piezasHud);
-    return;
-    if (hoja.isNull())
-        return;
-    const QImage src = hoja.toImage().convertToFormat(QImage::Format_ARGB32);
-    const QColor tinta = src.rect().contains(QPoint(560, 160)) ? src.pixelColor(560, 160) : QColor(18, 32, 58);
-
-    panelVidas = src.copy(32, 5, 980, 369);
-    const QRect absolutos[3] = {QRect(485, 182, 129, 109), QRect(638, 182, 128, 109), QRect(790, 182, 129, 109)};
-    for (const QRect &abs : absolutos) {
-        const QRect local = abs.translated(-32, -5);
-        if (!panelVidas.rect().contains(local))
-            continue;
-        corazones.append(panelVidas.copy(local));
-        posCorazon.append(local.topLeft());
-        for (int y = local.top(); y <= local.bottom(); ++y) {
-            for (int x = local.left(); x <= local.right(); ++x)
-                panelVidas.setPixelColor(x, y, tinta);
-        }
-    }
-
-    barraLlena = ajustar(src.copy(1082, 5, 1065, 369)).toImage();
-    barraVacia = barraLlena;
-    if (!barraLlena.isNull()) {
-        int rx0 = barraLlena.width();
-        int ry0 = barraLlena.height();
-        int rx1 = -1;
-        int ry1 = -1;
-        int tx0 = barraLlena.width();
-        int ty0 = barraLlena.height();
-        int tx1 = -1;
-        int ty1 = -1;
-        for (int y = 0; y < barraLlena.height(); ++y) {
-            for (int x = 0; x < barraLlena.width(); ++x) {
-                const QRgb p = barraLlena.pixel(x, y);
-                if (qAlpha(p) > 200 && qRed(p) > 170 && qGreen(p) < 80 && qBlue(p) < 90) {
-                    rx0 = std::min(rx0, x);
-                    ry0 = std::min(ry0, y);
-                    rx1 = std::max(rx1, x);
-                    ry1 = std::max(ry1, y);
-                }
-                if (x > barraLlena.width() / 2 && qAlpha(p) > 200 && qRed(p) > 220 && qGreen(p) > 210 && qBlue(p) > 190) {
-                    tx0 = std::min(tx0, x);
-                    ty0 = std::min(ty0, y);
-                    tx1 = std::max(tx1, x);
-                    ty1 = std::max(ty1, y);
-                }
-            }
-        }
-        if (rx1 > rx0)
-            rojoBarra = QRect(rx0, ry0, rx1 - rx0 + 1, ry1 - ry0 + 1);
-        if (tx1 > tx0)
-            textoBarra = QRect(tx0, ty0, tx1 - tx0 + 1, ty1 - ty0 + 1);
-        const QColor pista = ry0 > 2 ? barraLlena.pixelColor(qBound(0, rx0 + 6, barraLlena.width() - 1), qMax(0, ry0 - 2)) : tinta;
-        const QColor placa = tx1 > 0 ? barraLlena.pixelColor(qMin(barraLlena.width() - 1, tx1 + 3), (ty0 + ty1) / 2) : tinta;
-        for (int y = rojoBarra.top(); y <= rojoBarra.bottom(); ++y) {
-            for (int x = rojoBarra.left(); x <= rojoBarra.right(); ++x)
-                barraVacia.setPixelColor(x, y, pista);
-        }
-        for (int y = textoBarra.top(); y <= textoBarra.bottom(); ++y) {
-            for (int x = textoBarra.left(); x <= textoBarra.right(); ++x)
-                barraVacia.setPixelColor(x, y, placa);
-        }
-    }
-
-    const QImage tira = src.copy(32, 418, 1029, 267);
-    balasLlenas = ajustar(tira).toImage();
-    balasVacias = balasLlenas;
-    if (balasLlenas.isNull())
-        return;
-    const QColor fondo = balasLlenas.pixelColor(balasLlenas.width() / 2, balasLlenas.height() / 2);
-    QVector<int> visto(balasLlenas.width() * balasLlenas.height(), 0);
-    QVector<int> cola;
-    int marca = 0;
-    auto oro = [](QRgb p) {
-        return qAlpha(p) > 200 && qRed(p) > 190 && qGreen(p) > 140 && qBlue(p) < 110;
-    };
-    for (int y = 0; y < balasLlenas.height(); ++y) {
-        for (int x = balasLlenas.width() / 4; x < balasLlenas.width() * 2 / 3; ++x) {
-            const int origen = y * balasLlenas.width() + x;
-            if (visto.at(origen) || !oro(balasLlenas.pixel(x, y)))
-                continue;
-            ++marca;
-            int x0 = x;
-            int y0 = y;
-            int x1 = x;
-            int y1 = y;
-            cola.clear();
-            cola.append(origen);
-            visto[origen] = marca;
-            for (int k = 0; k < cola.size(); ++k) {
-                const int i = cola.at(k);
-                const int px = i % balasLlenas.width();
-                const int py = i / balasLlenas.width();
-                x0 = std::min(x0, px);
-                y0 = std::min(y0, py);
-                x1 = std::max(x1, px);
-                y1 = std::max(y1, py);
-                const int dx[4] = {-1, 1, 0, 0};
-                const int dy[4] = {0, 0, -1, 1};
-                for (int v = 0; v < 4; ++v) {
-                    const int nx = px + dx[v];
-                    const int ny = py + dy[v];
-                    if (nx < 0 || ny < 0 || nx >= balasLlenas.width() || ny >= balasLlenas.height())
-                        continue;
-                    const int ni = ny * balasLlenas.width() + nx;
-                    if (visto.at(ni) || !oro(balasLlenas.pixel(nx, ny)))
-                        continue;
-                    visto[ni] = marca;
-                    cola.append(ni);
-                }
-            }
-            if (y1 - y0 < 18 || (y1 - y0) < (x1 - x0))
-                continue;
-            iconosBala.append(balasLlenas.copy(x0, y0, x1 - x0 + 1, y1 - y0 + 1));
-            posBala.append(QPoint(x0, y0));
-            for (int py = y0; py <= y1; ++py) {
-                for (int px = x0; px <= x1; ++px)
-                    balasVacias.setPixelColor(px, py, fondo);
-            }
-        }
-    }
-    int tx0 = balasLlenas.width();
-    int ty0 = balasLlenas.height();
-    int tx1 = -1;
-    int ty1 = -1;
-    for (int y = 0; y < balasLlenas.height(); ++y) {
-        for (int x = balasLlenas.width() * 3 / 5; x < balasLlenas.width(); ++x) {
-            const QRgb p = balasLlenas.pixel(x, y);
-            if (qAlpha(p) > 200 && qRed(p) > 220 && qGreen(p) > 210 && qBlue(p) > 190) {
-                tx0 = std::min(tx0, x);
-                ty0 = std::min(ty0, y);
-                tx1 = std::max(tx1, x);
-                ty1 = std::max(ty1, y);
-            }
-        }
-    }
-    if (tx1 > tx0) {
-        textoBalas = QRect(tx0, ty0, tx1 - tx0 + 1, ty1 - ty0 + 1);
-        const QColor placa = balasLlenas.pixelColor(qMax(0, tx0 - 4), (ty0 + ty1) / 2);
-        for (int y = textoBalas.top(); y <= textoBalas.bottom(); ++y) {
-            for (int x = textoBalas.left(); x <= textoBalas.right(); ++x)
-                balasVacias.setPixelColor(x, y, placa);
-        }
-    }
 }
 
 void EscenaPenon::armarMundo() {
@@ -792,25 +662,30 @@ QPixmap EscenaPenon::cuadroDe(Entidad *entidad) const {
         auto *capitan = static_cast<Capitan *>(entidad);
         const short estado = capitan->estadoVisual();
         const bool camina = std::abs(capitan->getX() - capitanX) > 0.5f;
+        const bool enSalto = saltoCapitan > 0.f && (estado == 10 || estado == 11 || estado == 12);
         if (estado == 99)
             lista = &capitanMuerte;
-        else if (estado == 1)
-            lista = &capitanAcosa;
-        else if (estado == 2)
+        else if (enSalto)
+            lista = &capitanSalto;
+        else if (estado == 14)
             lista = &capitanCanon;
-        else if (estado == 3)
+        else if (estado == 15)
+            lista = &capitanAcosa;
+        else if (estado == 16)
             lista = &capitanGiro;
-        else if (estado == 4)
-            lista = &capitanTromba;
-        else if (estado == 5)
+        else if (estado == 17)
             lista = &capitanRepliegue;
-        else if (camina)
+        else if (estado == 18)
+            lista = &capitanRueda;
+        else if (estado == 12)
+            lista = &capitanTromba;
+        else if (estado == 11 || camina)
             lista = &capitanCamina;
         else
             lista = &capitanEspera;
         if (estado == 99)
             indice = lista->isEmpty() ? 0 : qMin(int(edadMuerte * 8.f), lista->size() - 1);
-        else if (estado == 0 && !camina)
+        else if (estado == 10 && !camina)
             indice = 0;
         else
             indice = int(tiempo * 8.f);
@@ -946,7 +821,9 @@ void EscenaPenon::sincronizar() {
             QPixmap cuadro = cuadroDe(entidad);
             if (cuadro.isNull())
                 continue;
-            if (miraALaIzquierda(entidad))
+            const bool capitan = entidad->clase() == CLASE_CAPITAN;
+            const bool capitanIzquierda = capitan && miraALaIzquierda(entidad);
+            if (miraALaIzquierda(entidad) && !capitan)
                 cuadro = voltear(cuadro);
             if (entidad->clase() == CLASE_RECOGIBLE) {
                 auto *reco = static_cast<Recogible *>(entidad);
@@ -972,10 +849,20 @@ void EscenaPenon::sincronizar() {
                 if (entidad->clase() == CLASE_ROCKET) {
                     alto = 118.f;
                     fuente = caminar.isEmpty() ? 0.f : float(caminar.first().height());
-                } else if (entidad->clase() == CLASE_CAPITAN) {
+                } else if (capitan) {
                     alto = 150.f;
-                    fuente = capitanCamina.isEmpty() ? 0.f : float(capitanCamina.first().height());
-                    fraccion = 0.28f;
+                    fuente = capitanEspera.isEmpty() ? 0.f : float(capitanEspera.first().height());
+                    fraccion = 0.08f;
+                    const float ref = fuente > 1.f ? fuente : float(qMax(1, cuadro.height()));
+                    const float factor = alto / ref;
+                    QPixmap puesto = cuadro.scaledToHeight(qMax(1, qRound(cuadro.height() * factor)), Qt::SmoothTransformation);
+                    const float linea = float(lineaApoyo(cuadro, fraccion));
+                    if (capitanIzquierda)
+                        puesto = voltear(puesto);
+                    sprite->setPixmap(puesto);
+                    sprite->setPos(entidad->getCentroX() - puesto.width() / 2.f, entidad->getY() + entidad->getAlto() - (linea + 1.f) * factor);
+                    sprite->setOpacity(1.0);
+                    continue;
                 } else if (entidad->clase() == CLASE_ESTRUCTURA) {
                     alto = 112.f;
                 }
@@ -1017,13 +904,35 @@ void EscenaPenon::sincronizar() {
         bandera->setZValue(2.4);
     }
     if (!banderaCuadros.isEmpty()) {
+        const int n = banderaCuadros.size();
         int frame = 0;
-        if (nivel->estaBanderaPuesta())
-            frame = banderaCuadros.size() - 1;
-        else if (capitan && capitan->estaDerrotado())
-            frame = 1 + (int(tiempo * 6.f) % qMax(1, banderaCuadros.size() - 1));
-        apoyar(bandera, banderaCuadros.at(qBound(0, frame, banderaCuadros.size() - 1)),
-               nivel->getBanderaX(), nivel->getBanderaY() + 32.f, 150.f);
+        if (capitan && capitan->estaDerrotado())
+            frame = int(tiempo * 4.f) % n;
+        const QPixmap cuadro = banderaCuadros.at(frame);
+        const QImage tela = cuadro.toImage();
+        int posteX = 0;
+        int posteY = tela.height() - 1;
+        for (int x = 0; x < tela.width(); ++x) {
+            int cuenta = 0;
+            int bajo = -1;
+            for (int y = 0; y < tela.height(); ++y) {
+                if (qAlpha(tela.pixel(x, y)) <= 24)
+                    continue;
+                ++cuenta;
+                bajo = y;
+            }
+            if (cuenta > 6) {
+                posteX = x;
+                posteY = bajo;
+                break;
+            }
+        }
+        const float alto = 168.f;
+        const float factor = alto / float(qMax(1, cuadro.height()));
+        const QPixmap puesto = cuadro.scaledToHeight(qRound(alto), Qt::SmoothTransformation);
+        const float suelo = nivel->getBanderaY() + 32.f;
+        bandera->setPixmap(puesto);
+        bandera->setPos(nivel->getBanderaX() - posteX * factor, suelo - (posteY + 1.f) * factor);
     }
 
     if (!meta) {
@@ -1082,8 +991,16 @@ void EscenaPenon::sincronizar() {
         tajo->hide();
     }
 
-    if (capitan)
+    if (capitan) {
+        if (capitanY <= 1.f)
+            capitanY = capitan->getY();
+        else if (std::fabs(capitan->getY() - capitanY) > 8.f)
+            saltoCapitan = 0.34f;
+        else if (saltoCapitan > 0.f)
+            saltoCapitan = qMax(0.f, saltoCapitan - 0.016f);
         capitanX = capitan->getX();
+        capitanY = capitan->getY();
+    }
     dibujarHud();
 }
 
@@ -1112,28 +1029,43 @@ void EscenaPenon::dibujarHud() {
     const float vida = capitan->estaDerrotado() ? 0.f : capitan->getVida();
     const float vidaMax = capitan->getVidaMax() > 0.f ? capitan->getVidaMax() : 1.f;
     const float fraccion = qBound(0.f, vida / vidaMax, 1.f);
-    QImage jefe(280, 46, QImage::Format_ARGB32);
-    jefe.fill(Qt::transparent);
+    QPixmap jefe = marcoVida.isNull()
+                       ? QPixmap(384, 128)
+                       : marcoVida.scaledToHeight(128, Qt::SmoothTransformation);
+    if (marcoVida.isNull())
+        jefe.fill(QColor(22, 32, 24));
+    const float escala = marcoVida.isNull() ? 1.f : float(jefe.height()) / float(marcoVida.height());
     QPainter pj(&jefe);
-    pj.setPen(QPen(QColor(199, 161, 90), 2));
-    pj.setBrush(QColor(22, 32, 24, 220));
-    pj.drawRoundedRect(1, 1, 278, 44, 6, 6);
-    pj.setPen(Qt::NoPen);
-    pj.setBrush(QColor(70, 28, 24));
-    pj.drawRoundedRect(12, 26, 256, 12, 3, 3);
-    pj.setBrush(fraccion > 0.66f ? QColor(196, 64, 48) : (fraccion > 0.33f ? QColor(214, 140, 48) : QColor(232, 196, 74)));
-    pj.drawRoundedRect(12, 26, qRound(256.f * fraccion), 12, 3, 3);
+    const QRect barra(qRound(396.f * escala), qRound(392.f * escala), qRound(1048.f * escala), qRound(56.f * escala));
+    const int vacio = qRound(barra.width() * (1.f - fraccion));
+    if (vacio > 0) {
+        pj.setPen(Qt::NoPen);
+        pj.setBrush(QColor(8, 22, 58));
+        pj.drawRect(barra.x() + barra.width() - vacio, barra.y(), vacio, barra.height());
+    }
+    const QRect caja(qRound(84.f * escala), qRound(328.f * escala), qRound(210.f * escala), qRound(150.f * escala));
+    const QString texto = QString::number(qRound(fraccion * 100.f)) + QStringLiteral("%");
+    QFont fuente(QStringLiteral("Georgia"));
+    fuente.setBold(true);
+    int pixeles = qMax(8, caja.height());
+    while (pixeles > 8) {
+        fuente.setPixelSize(pixeles);
+        const QFontMetrics medida(fuente);
+        if (medida.horizontalAdvance(QStringLiteral("100%")) <= caja.width() - 2
+            && medida.height() <= caja.height() - 2)
+            break;
+        --pixeles;
+    }
+    pj.setFont(fuente);
+    pj.setPen(QColor(8, 16, 32));
+    pj.drawText(caja.translated(1, 1), Qt::AlignCenter, texto);
     pj.setPen(QColor(246, 241, 228));
-    pj.setFont(QFont(QStringLiteral("Georgia"), 10, QFont::Bold));
-    const QString nombre = capitan->estaDerrotado()
-                               ? QStringLiteral("Capitán derrotado")
-                               : QStringLiteral("Capitán  %1%").arg(qRound(fraccion * 100.f));
-    pj.drawText(QRect(12, 4, 256, 20), Qt::AlignLeft | Qt::AlignVCenter, nombre);
+    pj.drawText(caja, Qt::AlignCenter, texto);
     pj.end();
     if (!marcadorJefe) {
         marcadorJefe = addPixmap(QPixmap());
         marcadorJefe->setZValue(40);
     }
-    marcadorJefe->setPixmap(QPixmap::fromImage(jefe));
-    marcadorJefe->setPos(camara + kVistaAncho - jefe.width() - 52.f, 42.f);
+    marcadorJefe->setPixmap(jefe);
+    marcadorJefe->setPos(camara + kVistaAncho - jefe.width() - 28.f, 28.f);
 }

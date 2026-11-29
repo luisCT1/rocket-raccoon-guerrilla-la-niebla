@@ -39,8 +39,6 @@ private:
     bool golpePendiente;
     bool recogidaPendiente;
     short tipoRecogida;
-    bool pasoPendiente;
-    float pasoAcum;
     bool agachadoAntes;
     bool agacharPendiente;
     bool aterrizajePendiente;
@@ -93,7 +91,6 @@ public:
     bool consumirFinFuria();
     bool consumirSinBalas();
     short consumirRecogida();
-    bool consumirPaso();
     bool consumirAgacharse();
     bool consumirAterrizaje();
 

@@ -51,7 +51,9 @@ enum EventoJuego : short {
     EV_VOZ_ALIMANA,
     EV_VOZ_IMPOSIBLE,
     EV_VOZ_SILENCIO,
-    EV_VOZ_ESTALLIDO
+    EV_VOZ_ESTALLIDO,
+    EV_BARRIL,
+    EV_REFUERZOS
 };
 
 enum NivelDificultad : short { DIF_FACIL = 0, DIF_NORMAL = 1, DIF_DIFICIL = 2 };

@@ -1,6 +1,8 @@
 #ifndef VENTANA_JUEGO_H
 #define VENTANA_JUEGO_H
 
+#include "Eventos.h"
+
 #include <QMainWindow>
 #include <QString>
 
@@ -31,6 +33,7 @@ private slots:
     void tick();
     void empezarCampana();
     void empezarUno(int numero);
+    void empezarPenon(int dificultad);
     void volverAlMenu();
     void siguienteNivel();
     void reintentarNivel();
@@ -58,12 +61,15 @@ private:
     QPushButton *volver = nullptr;
     QPushButton *siguiente = nullptr;
     QPushButton *reintentar = nullptr;
+    QPushButton *penonFacil = nullptr;
+    QPushButton *penonDificil = nullptr;
     QTimer *reloj = nullptr;
     EscenaMision *escena = nullptr;
     bool enNivel = false;
     bool campana = false;
     bool resultadoVisible = false;
     int nivelCurso = 0;
+    short dificultadPenon = DIF_FACIL;
     float tiempoMision = 0.f;
     QMediaPlayer *tema[2] = {nullptr, nullptr};
     QAudioOutput *voz[2] = {nullptr, nullptr};

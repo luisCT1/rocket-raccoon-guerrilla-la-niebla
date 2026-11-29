@@ -35,6 +35,7 @@ Enemigo::Enemigo(float x_, float y_)
       recargaDisparo(0.f),
       persiguiendo(false),
       avanzo(false),
+      ceremonial(false),
       aspecto(0),
       tiempoArma(0.f),
       tiempoPose(0.f),
@@ -101,7 +102,7 @@ void Enemigo::actualizar(float dt) {
         const int antes = cuadroPrevio;
         tiempoPose += dt;
         const int ahora = int(tiempoPose * FPS_ARMA) % CUADROS_ARMA;
-        const int fogonazo = esMontado() ? 4 : 1;
+        const int fogonazo = esMontado() ? 3 : 1;
         enBoca = ahora == fogonazo && ahora != antes;
         cuadroPrevio = ahora;
     } else {
@@ -189,6 +190,8 @@ void Enemigo::fijarMarcha(bool m) { marcha = m; }
 
 void Enemigo::fijarAspecto(short a) { aspecto = a; }
 
+void Enemigo::fijarCeremonial(bool c) { ceremonial = c; }
+
 void Enemigo::notarDesplazamiento(float x0, float y0) {
     const float dx = x - x0;
     const float dy = y - y0;
@@ -202,8 +205,10 @@ short Enemigo::getAspecto() const { return aspecto; }
 bool Enemigo::esMontado() const { return esCorreo || aspecto >= 2; }
 bool Enemigo::suenaElPaso() const { return avanzo || marcha || esCorreo || persiguiendo; }
 
+bool Enemigo::esCeremonial() const { return ceremonial; }
+
 bool Enemigo::llevaArma() const {
-    if (esCorreo) return false;
+    if (esCorreo || ceremonial) return false;
     const float demora = (aspecto == 1 || aspecto >= 3) ? 0.92f : 0.48f;
     return tiempoArma >= demora;
 }

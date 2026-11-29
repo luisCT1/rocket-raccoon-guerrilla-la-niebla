@@ -22,6 +22,7 @@ protected:
     float recargaDisparo;
     bool persiguiendo;
     bool avanzo;
+    bool ceremonial;
     short aspecto;
     float tiempoArma;
     float tiempoPose;
@@ -52,6 +53,7 @@ public:
     void fijarCorreo(bool c);
     void fijarMarcha(bool m);
     void fijarAspecto(short a);
+    void fijarCeremonial(bool c);
 
     bool getEsCorreo() const;
     short getAspecto() const;
@@ -59,6 +61,7 @@ public:
     bool esMontado() const;
     bool suenaElPaso() const;
     bool llevaArma() const;
+    bool esCeremonial() const;
     int cuadroCombate(int total) const;
     float getVida() const;
     char getDireccion() const;

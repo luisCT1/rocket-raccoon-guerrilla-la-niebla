@@ -27,6 +27,9 @@ const float BARRIL_X[3] = { 2500.f, 3000.f, 3500.f };
 const float SOLDADO_X[6] = { 2250.f, 2620.f, 2760.f, 3120.f, 3260.f, 3620.f };
 constexpr float LIMITE_IZQ = 1940.f;
 constexpr float LIMITE_DER = 3950.f;
+constexpr float CRUCE_IZQ = 160.f;
+constexpr float ESCOLTA_SOLDADO = 150.f;
+constexpr float ESCOLTA_JINETE = -110.f;
 constexpr float META_CONVOY = INICIO_X;
 constexpr float RADIO_BARRIL = 110.f;
 constexpr float DANIO_BARRIL = 120.f;
@@ -58,7 +61,9 @@ NivelEmboscada::NivelEmboscada()
       puente(nullptr),
       carretas{nullptr, nullptr, nullptr},
       barriles{nullptr, nullptr, nullptr},
-      correo(nullptr) {
+      correo(nullptr),
+      escoltaPie{nullptr, nullptr, nullptr},
+      escoltaMonta{nullptr, nullptr, nullptr} {
     anchoMundo = ANCHO_MUNDO;
     altoMundo = ALTO_MUNDO;
     cenital = false;
@@ -85,14 +90,33 @@ NivelEmboscada::NivelEmboscada()
         agregarEntidad(barriles[i]);
     }
 
-    const float puestoX[] = { 2160.f, 2380.f, 2600.f, 2840.f, 3080.f, 3320.f, 3540.f, 3760.f };
-    const short puestoAspecto[] = { 0, 2, 1, 4, 0, 3, 2, 0 };
-    for (short i = 0; i < 8; ++i) {
-        Enemigo *s = new Enemigo(puestoX[i], 0.f);
+    const float antesX[] = { 520.f, 820.f, 980.f, 1100.f, 1240.f, 1360.f };
+    const short antesAspecto[] = { 0, 1, 1, 2, 4, 3 };
+    const bool antesCeremonial[] = { false, true, false, false, true, false };
+    for (short i = 0; i < 6; ++i) {
+        Enemigo *s = new Enemigo(antesX[i], 0.f);
         apoyarEnSuelo(s);
-        s->fijarAspecto(puestoAspecto[i]);
+        s->fijarAspecto(antesAspecto[i]);
+        s->fijarCeremonial(antesCeremonial[i]);
+        s->fijarLimites(200.f, 1440.f);
+        agregarEntidad(s);
+    }
+
+    for (short i = 0; i < 3; ++i) {
+        escoltaPie[i] = ponerEscolta(CARRETA_X[i] + ESCOLTA_SOLDADO, 0);
+        escoltaMonta[i] = ponerEscolta(CARRETA_X[i] + ESCOLTA_JINETE, 2);
+    }
+
+    const float extraX[] = { 2100.f, 2700.f, 3200.f, 3750.f };
+    const short extraAspecto[] = { 1, 4, 3, 0 };
+    const bool extraCeremonial[] = { true, true, true, false };
+    for (short i = 0; i < 4; ++i) {
+        Enemigo *s = new Enemigo(extraX[i], 0.f);
+        apoyarEnSuelo(s);
+        s->fijarAspecto(extraAspecto[i]);
+        s->fijarCeremonial(extraCeremonial[i]);
         s->fijarMarcha(true);
-        s->fijarLimites(0.f, LIMITE_DER);
+        s->fijarLimites(CRUCE_IZQ, LIMITE_DER);
         agregarEntidad(s);
     }
 
@@ -214,7 +238,7 @@ void NivelEmboscada::actualizar(float dt) {
     moverCamara(dt);
 
     if (rocket->getVidas() <= 0 || correoEscapo || convoyPaso) terminar(false);
-    else if (partesRestantes <= 0 && correoDetenido) terminar(true);
+    else if (partesRestantes <= 0) terminar(true);
 }
 
 void NivelEmboscada::revisarCorreo() {
@@ -248,6 +272,8 @@ void NivelEmboscada::avanzarConvoy(float dt) {
         Estructura *barril = barriles[i];
         if (barril && barril->estaViva() && !barril->estaDestruida())
             barril->setPosicion(carreta->getX() + SEPARACION_BARRIL, carreta->getY() + carreta->getAlto() - barril->getAlto());
+        cuidarEscolta(carreta, escoltaPie[i], carreta->getX() + ESCOLTA_SOLDADO, 0);
+        cuidarEscolta(carreta, escoltaMonta[i], carreta->getX() + ESCOLTA_JINETE, 2);
     }
     for (Entidad *e : obtenerEntidades()) {
         if (e->clase() == CLASE_ENEMIGO && e->estaViva())
@@ -264,8 +290,33 @@ void NivelEmboscada::alBorrar(Entidad *e) {
     for (short i = 0; i < 3; ++i) {
         if (carretas[i] == e) carretas[i] = nullptr;
         if (barriles[i] == e) barriles[i] = nullptr;
+        if (escoltaPie[i] == e) escoltaPie[i] = nullptr;
+        if (escoltaMonta[i] == e) escoltaMonta[i] = nullptr;
     }
     Nivel::alBorrar(e);
+}
+
+Enemigo *NivelEmboscada::ponerEscolta(float x, short aspecto) {
+    if (x < 20.f) x = 20.f;
+    else if (x > LIMITE_DER) x = LIMITE_DER;
+    Enemigo *s = new Enemigo(x, 0.f);
+    apoyarEnSuelo(s);
+    s->fijarAspecto(aspecto);
+    s->fijarMarcha(true);
+    s->fijarLimites(CRUCE_IZQ, LIMITE_DER);
+    agregarEntidad(s);
+    return s;
+}
+
+void NivelEmboscada::cuidarEscolta(Estructura *carreta, Enemigo *&puesto, float x, short aspecto) {
+    if (!carreta || !carreta->estaViva() || carreta->estaDestruida())
+        return;
+    if (x < 20.f) x = 20.f;
+    else if (x > LIMITE_DER) x = LIMITE_DER;
+    if (!puesto || !puesto->estaViva())
+        puesto = ponerEscolta(x, aspecto);
+    else
+        puesto->setPosicion(x, puesto->getY());
 }
 
 void NivelEmboscada::soltarCorreo() {

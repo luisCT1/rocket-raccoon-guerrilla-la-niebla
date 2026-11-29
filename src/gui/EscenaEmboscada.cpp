@@ -251,31 +251,6 @@ QVector<QPixmap> separar(const QPixmap &hoja, int y0, int y1, int altoMin, int x
     return salida;
 }
 
-struct TrozoSelva {
-    QPixmap dibujo;
-    int orden = 0;
-};
-
-QVector<TrozoSelva> recortarSelva(const QPixmap &hoja) {
-    QVector<TrozoSelva> salida;
-    const QVector<QPixmap> piezas = separar(hoja, 0, hoja.isNull() ? 0 : hoja.height() - 1, 36, 0);
-    int orden = 0;
-    for (const QPixmap &pieza : piezas) {
-        if (pieza.width() > 620 || pieza.width() < 28 || pieza.height() < 28)
-            continue;
-        int tope = 84;
-        if (pieza.height() > pieza.width() && pieza.height() > 220)
-            tope = 200;
-        else if (pieza.height() > 160)
-            tope = 120;
-        QPixmap lista = pieza;
-        if (lista.height() > tope)
-            lista = lista.scaledToHeight(tope, Qt::SmoothTransformation);
-        salida.append({lista, orden++});
-    }
-    return salida;
-}
-
 }
 
 EscenaEmboscada::EscenaEmboscada() {
@@ -459,13 +434,23 @@ void EscenaEmboscada::armarSuelo() {
         poner(escalar(camino), xDer + borde.width() - 46.f, yCamino, 0.4, 1.f);
     }
 
-    const float puestos[] = { 30.f, 380.f, 720.f, 1080.f, 2050.f, 2420.f, 2780.f, 3180.f, 3520.f, 3820.f };
-    const QVector<TrozoSelva> piezas = recortarSelva(selva);
-    const int cupo = qMin(10, piezas.size());
-    for (int i = 0; i < cupo; ++i) {
-        const int cual = piezas.size() <= 10 ? i : i * piezas.size() / cupo;
-        const QPixmap &pieza = piezas.at(cual).dibujo;
-        poner(pieza, puestos[i], piso - pieza.height() + 6.f, 0.62, 1.f);
+    const QPixmap vegetacion(QStringLiteral(":/nivel3/vegetacion.png"));
+    const QVector<QPixmap> arboles = cuadros(vegetacion, {
+        QRect(9, 13, 373, 486), QRect(422, 13, 340, 486),
+        QRect(774, 13, 367, 486), QRect(1182, 13, 336, 486)}, false);
+    const QVector<QPixmap> matas = cuadros(selva, {
+        QRect(40, 573, 210, 122), QRect(317, 579, 168, 122), QRect(557, 583, 203, 121),
+        QRect(825, 590, 161, 108), QRect(1055, 583, 214, 120), QRect(1344, 595, 172, 103)}, false);
+
+    const float puestosArbol[] = { 20.f, 760.f, 2080.f, 2860.f, 3580.f };
+    for (int i = 0; i < 5 && !arboles.isEmpty(); ++i) {
+        const QPixmap pieza = arboles.at(i % arboles.size()).scaledToHeight(300, Qt::SmoothTransformation);
+        poner(pieza, puestosArbol[i], piso - pieza.height() + 8.f, 0.58, 1.f);
+    }
+    const float puestosMata[] = { 360.f, 1140.f, 2420.f, 3220.f, 3920.f };
+    for (int i = 0; i < 5 && !matas.isEmpty(); ++i) {
+        const QPixmap pieza = matas.at(i % matas.size()).scaledToHeight(115, Qt::SmoothTransformation);
+        poner(pieza, puestosMata[i], piso - pieza.height() + 6.f, 0.66, 1.f);
     }
 }
 

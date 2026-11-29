@@ -3,46 +3,77 @@
 #include "Enemigo.h"
 #include "Estructura.h"
 #include "Proyectil.h"
+#include "Recogible.h"
 #include "Eventos.h"
 
 namespace {
 constexpr float ANCHO_MUNDO = 1600.f;
-constexpr float ALTO_MUNDO = 1200.f;
-constexpr float TIEMPO_LIMITE = 150.f;
-constexpr float INICIO_X = 126.f;
-constexpr float INICIO_Y = 1018.f;
-constexpr float SALIDA_X = 150.f;
-constexpr float SALIDA_Y = 1050.f;
-constexpr float SALIDA_RADIO = 70.f;
-constexpr float POLVORIN_X = 1250.f, POLVORIN_Y = 250.f;
-constexpr float BANDERA_X = 785.f, BANDERA_Y = 210.f;
-constexpr float CANON_X = 1215.f, CANON_Y = 875.f;
-const float TORRE_X[2] = { 470.f, 1020.f };
-const float TORRE_Y[2] = { 570.f, 620.f };
+constexpr float ALTO_MUNDO = 900.f;
+constexpr float TIEMPO_LIMITE = 120.f;
+constexpr float CAMPAMENTO_X0 = 262.f, CAMPAMENTO_X1 = 1352.f;
+constexpr float CAMPAMENTO_Y0 = 285.f, CAMPAMENTO_Y1 = 704.f;
+constexpr float INICIO_X = 292.f;
+constexpr float INICIO_Y = 618.f;
+constexpr float POLVORIN_X = 943.f, POLVORIN_Y = 321.f;
+constexpr float BANDERA_X = 794.f, BANDERA_Y = 287.f;
+constexpr float CANON_X = 1244.f, CANON_Y = 450.f;
+const float TORRE_X[2] = { 565.f, 1033.f };
+const float TORRE_Y[2] = { 431.f, 536.f };
 const float TORRE_OMEGA[2] = { 0.9f, -0.9f };
 
-constexpr float ALCANCE_CANON = 500.f;
+constexpr short NUM_BARRILES = 3;
+const float BARRIL_X[NUM_BARRILES] = { 430.f, 462.f, 700.f };
+const float BARRIL_Y[NUM_BARRILES] = { 470.f, 492.f, 540.f };
+constexpr float RADIO_BARRIL = 85.f;
+constexpr float DANIO_BARRIL = 55.f;
+constexpr float DANIO_BARRIL_ROCKET = 35.f;
+constexpr short MAX_PASADAS_BARRIL = 8;
+
+constexpr short NUM_BARRERAS = 4;
+constexpr float BARRERA_ANCHO = 120.f;
+constexpr float BARRERA_ALTO = 22.f;
+const float BARRERA_X[NUM_BARRERAS] = { 1200.f, 1200.f, 1090.f, 1090.f };
+const float BARRERA_Y[NUM_BARRERAS] = { 408.f, 522.f, 412.f, 504.f };
+
+constexpr float RESISTENCIA_CANON = 450.f;
 constexpr float ENFRIAMIENTO_ALARMA = 6.f;
-constexpr short REFUERZOS_POR_OLEADA = 2;
-constexpr short MAX_SOLDADOS = 6;
-constexpr float VISION_ALERTA = 2500.f;
+constexpr float TIEMPO_CALMA = 18.f;
+constexpr float CADENCIA_CANON[4] = { 1.8f, 1.6f, 1.3f, 1.0f };
+
 constexpr short NUM_PUNTOS = 4;
-const float PUNTO_X[NUM_PUNTOS] = { 780.f, 1520.f, 40.f, 1520.f };
-const float PUNTO_Y[NUM_PUNTOS] = { 30.f, 570.f, 270.f, 1100.f };
+const float PUNTO_X[NUM_PUNTOS] = { 850.f, 1273.f, 480.f, 1100.f };
+const float PUNTO_Y[NUM_PUNTOS] = { 262.f, 330.f, 290.f, 632.f };
+constexpr short REFUERZOS_POR_ALARMA = 1;
+constexpr short MAX_SOLDADOS = 8;
+constexpr short MAX_ABSOLUTO = 12;
+constexpr float VISION_PATRULLA = 320.f;
+constexpr float VISION_ALERTA = 2500.f;
+
+constexpr short ESTRUCTURAS_PARA_OLEADA = 2;
+constexpr short SOLDADOS_POR_OLEADA = 4;
+constexpr short NUM_PUERTAS = 5;
+const float PUERTA_X[NUM_PUERTAS] = { 750.f, 795.f, 840.f, 885.f, 705.f };
+constexpr float PUERTA_Y = 700.f;
+constexpr float AVISO_REFUERZOS = 4.f;
+constexpr float TIEMPO_RESISTENCIA = 20.f;
+constexpr float INTERVALO_RESISTENCIA = 1.6f;
 }
 
 NivelAsalto::NivelAsalto()
-    : tiempoLimite(TIEMPO_LIMITE),
-      tiempoRestante(TIEMPO_LIMITE),
-      tareasHechas(0),
-      polvorinVolado(false),
-      banderaTumbada(false),
-      canonInutilizado(false),
+    : tiempoRestante(TIEMPO_LIMITE),
       polvorin(nullptr),
       bandera(nullptr),
       canon(nullptr),
       enfriamientoAlarma(0.f),
-      siguientePunto(0) {
+      sinDeteccion(0.f),
+      avisoRefuerzos(0.f),
+      avisoResistencia(0.f),
+      proximoSoldado(0.f),
+      siguientePunto(0),
+      siguientePuerta(0),
+      nivelAlarma(0),
+      coronelLlego(false),
+      resistencia(false) {
     anchoMundo = ANCHO_MUNDO;
     altoMundo = ALTO_MUNDO;
     cenital = true;
@@ -54,6 +85,8 @@ NivelAsalto::NivelAsalto()
     bandera = new Estructura(EST_BANDERA, BANDERA_X, BANDERA_Y);
     agregarEntidad(bandera);
     canon = new Estructura(EST_CANON, CANON_X, CANON_Y);
+    canon->fijarResistencia(RESISTENCIA_CANON);
+    canon->fijarCadencia(CADENCIA_CANON[0]);
     agregarEntidad(canon);
 
     torres.reserve(2);
@@ -63,6 +96,28 @@ NivelAsalto::NivelAsalto()
         agregarEntidad(t);
         torres.push_back(t);
     }
+
+    barriles.reserve(NUM_BARRILES);
+    for (short i = 0; i < NUM_BARRILES; ++i) {
+        Estructura *b = new Estructura(EST_BARRIL, BARRIL_X[i], BARRIL_Y[i]);
+        agregarEntidad(b);
+        barriles.push_back(b);
+    }
+
+    for (short i = 0; i < NUM_BARRERAS; ++i) {
+        Estructura *b = new Estructura(EST_PLATAFORMA, BARRERA_X[i], BARRERA_Y[i]);
+        b->fijarTamano(BARRERA_ANCHO, BARRERA_ALTO);
+        agregarEntidad(b);
+    }
+
+    for (short i = 0; i < NUM_PUNTOS; ++i)
+        agregarEntidad(crearSoldado(PUNTO_X[i], PUNTO_Y[i]));
+
+    const float recoX[] = { 340.f, 520.f, 700.f, 860.f, 1120.f, 1280.f, 400.f };
+    const float recoY[] = { 340.f, 620.f, 380.f, 500.f, 600.f, 340.f, 600.f };
+    const short recoT[] = { RECO_MUNICION, RECO_GRANADA, RECO_FURIA, RECO_VIDA, RECO_MUNICION, RECO_GRANADA, RECO_FURIA };
+    for (short i = 0; i < 7; ++i)
+        agregarEntidad(new Recogible(recoT[i], recoX[i], recoY[i]));
 }
 
 NivelAsalto::~NivelAsalto() {}
@@ -70,104 +125,202 @@ NivelAsalto::~NivelAsalto() {}
 void NivelAsalto::actualizar(float dt) {
     if (terminado) return;
     Nivel::actualizar(dt);
+    mantenerEnElCampamento();
 
-    actualizarReloj(dt);
-    if (terminado) return;
+    tiempoRestante -= dt;
+    if (tiempoRestante < 0.f) tiempoRestante = 0.f;
 
     revisarTareas();
-
-    if (canon->listaParaDisparar()) {
-        const float dx = rocket->getCentroX() - canon->getCentroX();
-        const float dy = rocket->getCentroY() - canon->getCentroY();
-        if (dx * dx + dy * dy <= ALCANCE_CANON * ALCANCE_CANON) {
-            Proyectil *p = canon->disparar(rocket->getCentroX(), rocket->getCentroY());
-            if (p) {
-                agregarEntidad(p);
-                emitirEvento(EV_CANON_DISPARA);
-            }
+    procesarBarriles();
+    disparoDelCanon();
+    vigilar(dt);
+    if (avisoRefuerzos > 0.f) avisoRefuerzos -= dt;
+    if (avisoResistencia > 0.f) avisoResistencia -= dt;
+    if (resistencia) {
+        proximoSoldado -= dt;
+        if (proximoSoldado <= 0.f) {
+            proximoSoldado += INTERVALO_RESISTENCIA;
+            soltarSoldados(1);
         }
     }
 
+    if (rocket->getVidas() <= 0) terminar(false);
+    else if (tareasCompletas()) terminar(true);
+    else if (tiempoRestante <= 0.f) terminar(false);
+}
+
+void NivelAsalto::disparoDelCanon() {
+    if (!canon->listaParaDisparar()) return;
+    Proyectil *p = canon->disparar(rocket->getCentroX(), rocket->getCentroY());
+    if (p) {
+        agregarEntidad(p);
+        emitirEvento(EV_CANON_DISPARA);
+    }
+}
+
+void NivelAsalto::vigilar(float dt) {
     if (enfriamientoAlarma > 0.f) enfriamientoAlarma -= dt;
-    if (enfriamientoAlarma <= 0.f) {
-        for (Estructura *t : torres) {
-            if (t->detecta(rocket)) {
-                emitirEvento(EV_ALARMA);
-                generarRefuerzos();
-                enfriamientoAlarma = ENFRIAMIENTO_ALARMA;
+
+    bool visto = false;
+    for (const Estructura *t : torres) {
+        if (t->detecta(rocket)) {
+            visto = true;
+            break;
+        }
+    }
+    if (!visto) {
+        for (const Entidad *e : entidades) {
+            if (e->clase() != CLASE_ENEMIGO || !e->estaViva()) continue;
+            if (static_cast<const Enemigo *>(e)->veA(rocket)) {
+                visto = true;
                 break;
             }
         }
     }
 
-    if (rocket->getVidas() <= 0) terminar(false);
-    else if (tareasCompletas() && rocketEnSalida()) terminar(true);
+    if (visto) {
+        sinDeteccion = 0.f;
+        if (enfriamientoAlarma <= 0.f) subirAlarma();
+    } else if (nivelAlarma > 0) {
+        sinDeteccion += dt;
+        if (sinDeteccion >= TIEMPO_CALMA) {
+            sinDeteccion = 0.f;
+            --nivelAlarma;
+            aplicarNivelAlarma();
+        }
+    }
 }
 
-void NivelAsalto::actualizarReloj(float dt) {
-    if (terminado) return;
-    tiempoRestante -= dt;
-    if (tiempoRestante <= 0.f) {
-        tiempoRestante = 0.f;
-        terminar(false);
+void NivelAsalto::subirAlarma() {
+    if (nivelAlarma < 3) {
+        ++nivelAlarma;
+        emitirEvento(EV_ALARMA);
     }
+    generarRefuerzos();
+    enfriamientoAlarma = ENFRIAMIENTO_ALARMA;
+    aplicarNivelAlarma();
+}
+
+void NivelAsalto::aplicarNivelAlarma() {
+    canon->fijarCadencia(CADENCIA_CANON[nivelAlarma]);
+    const float vision = visionActual();
+    for (Entidad *e : entidades) {
+        if (e->clase() == CLASE_ENEMIGO)
+            static_cast<Enemigo *>(e)->fijarAlcanceVision(vision);
+    }
+}
+
+float NivelAsalto::visionActual() const {
+    return nivelAlarma > 0 ? VISION_ALERTA : VISION_PATRULLA;
+}
+
+void NivelAsalto::procesarBarriles() {
+    for (short pasada = 0; pasada < MAX_PASADAS_BARRIL; ++pasada) {
+        bool exploto = false;
+        for (Estructura *b : barriles) {
+            if (!b->consumirDestruccion()) continue;
+            exploto = true;
+            explosionEn(b->getCentroX(), b->getCentroY(), RADIO_BARRIL, DANIO_BARRIL, true);
+            explosionEn(b->getCentroX(), b->getCentroY(), RADIO_BARRIL, DANIO_BARRIL_ROCKET, false);
+            emitirEvento(EV_BARRIL);
+        }
+        if (!exploto) break;
+    }
+}
+
+void NivelAsalto::soltarSoldados(short cuantos) {
+    short vivos = contarVivos(CLASE_ENEMIGO);
+    for (short i = 0; i < cuantos && vivos < MAX_ABSOLUTO; ++i, ++vivos) {
+        agregarEntidad(crearSoldado(PUERTA_X[siguientePuerta], PUERTA_Y));
+        siguientePuerta = static_cast<short>((siguientePuerta + 1) % NUM_PUERTAS);
+    }
+}
+
+void NivelAsalto::iniciarResistencia() {
+    resistencia = true;
+    tiempoRestante = TIEMPO_RESISTENCIA;
+    proximoSoldado = INTERVALO_RESISTENCIA;
+    nivelAlarma = 3;
+    sinDeteccion = 0.f;
+    aplicarNivelAlarma();
+    emitirEvento(EV_ALARMA);
+    soltarSoldados(SOLDADOS_POR_OLEADA);
+    emitirEvento(EV_REFUERZOS);
+    avisoResistencia = AVISO_REFUERZOS;
+}
+
+Enemigo *NivelAsalto::crearSoldado(float x, float y) {
+    Enemigo *s = new Enemigo(x, y);
+    s->fijarAlcanceVision(visionActual());
+    return s;
+}
+
+void NivelAsalto::mantenerEnElCampamento() {
+    float x = rocket->getX();
+    float y = rocket->getY();
+    const float xMax = CAMPAMENTO_X1 - rocket->getAncho();
+    const float yMax = CAMPAMENTO_Y1 - rocket->getAlto();
+    if (x < CAMPAMENTO_X0) x = CAMPAMENTO_X0;
+    else if (x > xMax) x = xMax;
+    if (y < CAMPAMENTO_Y0) y = CAMPAMENTO_Y0;
+    else if (y > yMax) y = yMax;
+    if (x != rocket->getX() || y != rocket->getY())
+        rocket->setPosicion(x, y);
 }
 
 void NivelAsalto::revisarTareas() {
-    const short antes = tareasHechas;
-    if (!polvorinVolado && polvorin->estaDestruida()) {
-        polvorinVolado = true;
-        ++tareasHechas;
+    if (polvorin->consumirDestruccion()) {
         emitirEvento(EV_EXPLOSION);
+        tareaCompletada();
     }
-    if (!banderaTumbada && bandera->estaDestruida()) {
-        banderaTumbada = true;
-        ++tareasHechas;
-    }
-    if (!canonInutilizado && canon->estaDestruida()) {
-        canonInutilizado = true;
-        ++tareasHechas;
+    if (bandera->consumirDestruccion())
+        tareaCompletada();
+    if (canon->consumirDestruccion()) {
         emitirEvento(EV_EXPLOSION);
+        tareaCompletada();
     }
-    for (short i = antes; i < tareasHechas; ++i) {
-        emitirEvento(EV_TAREA_COMPLETADA);
-        generarRefuerzos();
+    const short destruidas = static_cast<short>(
+        (polvorin->estaDestruida() ? 1 : 0)
+        + (bandera->estaDestruida() ? 1 : 0)
+        + (canon->estaDestruida() ? 1 : 0));
+    if (!coronelLlego && destruidas >= ESTRUCTURAS_PARA_OLEADA) {
+        coronelLlego = true;
+        soltarSoldados(SOLDADOS_POR_OLEADA);
+        emitirEvento(EV_REFUERZOS);
+        avisoRefuerzos = AVISO_REFUERZOS;
     }
+}
+
+void NivelAsalto::tareaCompletada() {
+    emitirEvento(EV_TAREA_COMPLETADA);
+    generarRefuerzos();
 }
 
 void NivelAsalto::generarRefuerzos() {
     short vivos = contarVivos(CLASE_ENEMIGO);
-    for (short i = 0; i < REFUERZOS_POR_OLEADA && vivos < MAX_SOLDADOS; ++i, ++vivos) {
-        Enemigo *s = new Enemigo(PUNTO_X[siguientePunto], PUNTO_Y[siguientePunto]);
-        s->fijarAlcanceVision(VISION_ALERTA);
-        agregarEntidad(s);
+    for (short i = 0; i < REFUERZOS_POR_ALARMA && vivos < MAX_SOLDADOS; ++i, ++vivos) {
+        agregarEntidad(crearSoldado(PUNTO_X[siguientePunto], PUNTO_Y[siguientePunto]));
         siguientePunto = static_cast<short>((siguientePunto + 1) % NUM_PUNTOS);
     }
 }
 
 bool NivelAsalto::tareasCompletas() const {
-    return polvorinVolado && banderaTumbada && canonInutilizado;
-}
-
-bool NivelAsalto::rocketEnSalida() const {
-    const float dx = rocket->getCentroX() - SALIDA_X;
-    const float dy = rocket->getCentroY() - SALIDA_Y;
-    return dx * dx + dy * dy <= SALIDA_RADIO * SALIDA_RADIO;
+    return polvorin->estaDestruida() && bandera->estaDestruida() && canon->estaDestruida();
 }
 
 bool NivelAsalto::victoria() const { return terminado && ganado; }
 bool NivelAsalto::derrota() const { return terminado && !ganado; }
 
 float NivelAsalto::getTiempoRestante() const { return tiempoRestante; }
-float NivelAsalto::getTiempoLimite() const { return tiempoLimite; }
-short NivelAsalto::getTareasHechas() const { return tareasHechas; }
-bool NivelAsalto::estaPolvorinVolado() const { return polvorinVolado; }
-bool NivelAsalto::estaBanderaTumbada() const { return banderaTumbada; }
-bool NivelAsalto::estaCanonInutilizado() const { return canonInutilizado; }
-float NivelAsalto::getSalidaX() const { return SALIDA_X; }
-float NivelAsalto::getSalidaY() const { return SALIDA_Y; }
-float NivelAsalto::getSalidaRadio() const { return SALIDA_RADIO; }
+bool NivelAsalto::estaEnResistencia() const { return resistencia; }
+bool NivelAsalto::estaPolvorinVolado() const { return polvorin->estaDestruida(); }
+bool NivelAsalto::estaBanderaTumbada() const { return bandera->estaDestruida(); }
+bool NivelAsalto::estaCanonInutilizado() const { return canon->estaDestruida(); }
 Estructura *NivelAsalto::getPolvorin() const { return polvorin; }
 Estructura *NivelAsalto::getBandera() const { return bandera; }
 Estructura *NivelAsalto::getCanon() const { return canon; }
 const std::vector<Estructura *> &NivelAsalto::getTorres() const { return torres; }
+
+short NivelAsalto::getNivelAlarma() const { return nivelAlarma; }
+float NivelAsalto::getAvisoRefuerzos() const { return avisoRefuerzos > 0.f ? avisoRefuerzos : 0.f; }
+float NivelAsalto::getAvisoResistencia() const { return avisoResistencia > 0.f ? avisoResistencia : 0.f; }

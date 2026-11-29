@@ -35,7 +35,6 @@ HEADERS += \
     src/logica/AgenteTipos.h \
     src/logica/Capitan.h \
     src/logica/Juego.h \
-    src/gui/Animacion.h \
     src/gui/HojaSprites.h \
     src/gui/MenuInicio.h \
     src/gui/EscenaMision.h \
@@ -64,7 +63,6 @@ SOURCES += \
     src/logica/NivelPenon.cpp \
     src/logica/Capitan.cpp \
     src/logica/Juego.cpp \
-    src/gui/Animacion.cpp \
     src/gui/HojaSprites.cpp \
     src/gui/MenuInicio.cpp \
     src/gui/Marcador.cpp \

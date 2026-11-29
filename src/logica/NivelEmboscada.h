@@ -24,11 +24,15 @@ private:
     Estructura *carretas[3];
     Estructura *barriles[3];
     Enemigo *correo;
+    Enemigo *escoltaPie[3];
+    Enemigo *escoltaMonta[3];
 
     void soltarCorreo();
     void revisarCorreo();
     void avanzarConvoy(float dt);
     void asentarEnCamino(Entidad *e);
+    Enemigo *ponerEscolta(float x, short aspecto);
+    void cuidarEscolta(Estructura *carreta, Enemigo *&puesto, float x, short aspecto);
 
 protected:
     void alBorrar(Entidad *e) override;

@@ -10,7 +10,6 @@
 namespace {
 constexpr float MARGEN_PIES = 8.f;
 constexpr float TOLERANCIA_APOYO = 14.f;
-constexpr float FURIA_POR_ENEMIGO = 0.25f;
 constexpr float RADIO_MIN_EXPLOSION = 30.f;
 constexpr float MARGEN_MUNDO = 200.f;
 
@@ -114,7 +113,6 @@ void Nivel::actualizar(float dt) {
         else if (recogido == RECO_GRANADA) emitirEvento(EV_RECO_GRANADA);
         else if (recogido == RECO_FURIA) emitirEvento(EV_RECO_FURIA);
     }
-    if (rocket && rocket->consumirPaso()) emitirEvento(EV_PASO);
     if (rocket && rocket->consumirAgacharse()) emitirEvento(EV_AGACHARSE);
     if (rocket && rocket->consumirAterrizaje()) emitirEvento(EV_ATERRIZAJE);
     if (rocket && rocket->consumirFinFuria()) emitirEvento(EV_FURIA_FIN);
@@ -146,7 +144,6 @@ void Nivel::agregarEntidad(Entidad *e) {
 
 void Nivel::ambiente(float dt) {
     bool caballo = false;
-    bool botas = false;
     bool galope = false;
     bool hayCaballo = false;
     for (Entidad *e : entidades) {
@@ -156,15 +153,9 @@ void Nivel::ambiente(float dt) {
         Enemigo *en = static_cast<Enemigo *>(e);
         if (clase == CLASE_ENEMIGO && en->esMontado())
             hayCaballo = true;
-        if (!en->suenaElPaso()) continue;
-        if (clase == CLASE_CAPITAN) {
-            botas = true;
-        } else if (en->esMontado()) {
-            caballo = true;
-            if (en->getEsCorreo()) galope = true;
-        } else {
-            botas = true;
-        }
+        if (!en->suenaElPaso() || !en->esMontado()) continue;
+        caballo = true;
+        if (en->getEsCorreo()) galope = true;
     }
     if (hayCaballo) {
         relojRelincho += dt;
@@ -192,15 +183,7 @@ void Nivel::ambiente(float dt) {
     if (silencioCasco >= 0.28f)
         relojCasco = 0.f;
 
-    if (botas) {
-        relojMarcha += dt;
-        if (relojMarcha >= 0.42f) {
-            relojMarcha = 0.f;
-            emitirEvento(EV_MARCHA);
-        }
-    } else {
-        relojMarcha = 0.f;
-    }
+    relojMarcha = 0.f;
 }
 
 void Nivel::disparosEnemigos() {
@@ -364,10 +347,12 @@ void Nivel::explosionEn(float cx, float cy, float radio, float danio, bool deRoc
         if (dx * dx + dy * dy > r2) continue;
 
         e->recibirDanio(danio);
-        if (c == CLASE_ENEMIGO && !e->estaViva()) {
-            emitirEvento(EV_ENEMIGO_CAE);
-            if (rocket) rocket->sumarFuria(FURIA_POR_ENEMIGO);
+        if (deRocket && rocket && (c == CLASE_ENEMIGO || c == CLASE_CAPITAN)) {
+            const float escala = c == CLASE_CAPITAN ? (1.f / 700.f) : (1.f / 200.f);
+            rocket->sumarFuria(danio * escala);
         }
+        if (c == CLASE_ENEMIGO && !e->estaViva())
+            emitirEvento(EV_ENEMIGO_CAE);
     }
 }
 
