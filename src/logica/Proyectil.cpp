@@ -34,15 +34,9 @@ short Proyectil::clase() const {
 }
 
 void Proyectil::alChocar(Entidad &otra) {
-    if (explotado) return;
+    if (explotado || bombeado) return;
 
     const short c = otra.clase();
-    if (bombeado) {
-
-        if (!deRocket && c == CLASE_ROCKET)
-            explotar();
-        return;
-    }
     if (deRocket) {
         const bool rival = c == CLASE_ENEMIGO || c == CLASE_CAPITAN || c == CLASE_ESTRUCTURA;
         if (rival && otra.esSolida()) explotar();

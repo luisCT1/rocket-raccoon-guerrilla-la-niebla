@@ -47,6 +47,7 @@ VentanaJuego::VentanaJuego(QWidget *parent) : QMainWindow(parent) {
     menu = new MenuInicio(this);
     connect(menu, &MenuInicio::campana, this, &VentanaJuego::empezarCampana);
     connect(menu, &MenuInicio::nivelElegido, this, &VentanaJuego::empezarUno);
+    connect(menu, &MenuInicio::penonElegido, this, &VentanaJuego::empezarPenon);
     connect(menu, &MenuInicio::salir, this, &QWidget::close);
     connect(menu, &MenuInicio::pulso, this, &VentanaJuego::tocarClic);
 
@@ -81,21 +82,33 @@ VentanaJuego::VentanaJuego(QWidget *parent) : QMainWindow(parent) {
     volver = new QPushButton(QStringLiteral("Volver al menú"), vista);
     siguiente = new QPushButton(QStringLiteral("Siguiente nivel"), vista);
     reintentar = new QPushButton(QStringLiteral("Volver a intentarlo"), vista);
+    penonFacil = new QPushButton(QStringLiteral("Peñón fácil"), vista);
+    penonDificil = new QPushButton(QStringLiteral("Peñón difícil"), vista);
     volver->setFocusPolicy(Qt::NoFocus);
     siguiente->setFocusPolicy(Qt::NoFocus);
     reintentar->setFocusPolicy(Qt::NoFocus);
+    penonFacil->setFocusPolicy(Qt::NoFocus);
+    penonDificil->setFocusPolicy(Qt::NoFocus);
     volver->setStyleSheet(QString::fromLatin1(kBoton));
     siguiente->setStyleSheet(QString::fromLatin1(kBoton));
     reintentar->setStyleSheet(QString::fromLatin1(kBoton));
+    penonFacil->setStyleSheet(QString::fromLatin1(kBoton));
+    penonDificil->setStyleSheet(QString::fromLatin1(kBoton));
     volver->hide();
     siguiente->hide();
     reintentar->hide();
+    penonFacil->hide();
+    penonDificil->hide();
     connect(volver, &QPushButton::clicked, this, &VentanaJuego::tocarClic);
     connect(siguiente, &QPushButton::clicked, this, &VentanaJuego::tocarClic);
     connect(reintentar, &QPushButton::clicked, this, &VentanaJuego::tocarClic);
+    connect(penonFacil, &QPushButton::clicked, this, &VentanaJuego::tocarClic);
+    connect(penonDificil, &QPushButton::clicked, this, &VentanaJuego::tocarClic);
     connect(volver, &QPushButton::clicked, this, &VentanaJuego::volverAlMenu);
     connect(siguiente, &QPushButton::clicked, this, &VentanaJuego::siguienteNivel);
     connect(reintentar, &QPushButton::clicked, this, &VentanaJuego::reintentarNivel);
+    connect(penonFacil, &QPushButton::clicked, this, [this] { empezarPenon(DIF_FACIL); });
+    connect(penonDificil, &QPushButton::clicked, this, [this] { empezarPenon(DIF_DIFICIL); });
 
     auto *nivel = new QWidget();
     auto *caja = new QVBoxLayout(nivel);
@@ -132,8 +145,15 @@ void VentanaJuego::empezarUno(int numero) {
     abrirNivel(numero);
 }
 
+void VentanaJuego::empezarPenon(int dificultad) {
+    if (!campana || nivelCurso != NIVEL_ASALTO)
+        campana = false;
+    dificultadPenon = short(dificultad);
+    abrirNivel(NIVEL_PENON);
+}
+
 void VentanaJuego::siguienteNivel() {
-    if (nivelCurso < NIVEL_PENON)
+    if (nivelCurso < NIVEL_ASALTO)
         abrirNivel(nivelCurso + 1);
 }
 
@@ -147,30 +167,28 @@ void VentanaJuego::abrirNivel(int numero) {
     delete escena;
     nivelCurso = numero;
     if (numero == NIVEL_PENON) {
-        escena = new EscenaPenon();
+        escena = new EscenaPenon(dificultadPenon);
         ayuda->setText(QStringLiteral(
             "A D caminan    S se agacha    W salta    Espacio dispara    G granada    Shift impulso    F furia    Esc menú"));
         mision->setText(QStringLiteral(
-            "1816 — Duelo en el Peñón\n"
-            "El aviso no llegó. El capitán te espera en la roca, con el cañón cargado.\n"
-            "Cruza las losas que suben y bajan. Cuando caiga, planta la bandera en la cima."));
+            "El capitán te espera arriba, con el cañón listo.\n"
+            "Cruza las losas. Si lo derrotas, la bandera es tuya."));
     } else if (numero == NIVEL_ASALTO) {
         escena = new EscenaAsalto();
         ayuda->setText(QStringLiteral(
             "W A S D se mueven    Espacio dispara    G granada    Shift impulso    F furia    Esc menú"));
         mision->setText(QStringLiteral(
-            "1816 — Asalto al patio\n"
-            "Vuela el polvorín, tumba la bandera e inutiliza el cañón.\n"
-            "Cuando las tres tareas estén hechas, vuelve a la salida. Tienes 150 segundos."));
+            "Vuela el polvorín, tumba la bandera y calla el cañón.\n"
+            "El cañón te busca. Los barriles rojos estallan, y si te ven sube la alarma.\n"
+            "Tienes dos minutos. Al caer los tres, la misión queda cumplida."));
     } else {
         escena = new EscenaEmboscada();
         ayuda->setText(QStringLiteral(
             "A D caminan    S se agacha    W salta el barranco    Espacio dispara    G granada    Shift impulso    F furia    Esc menú"));
         mision->setText(QStringLiteral(
-            "1816 — Emboscada en el camino\n"
-            "El convoy real avanza hacia donde empezaste y lleva el aviso.\n"
-            "Destruye las tres carretas antes de que lleguen: un disparo al barril las vuela.\n"
-            "Si una carreta cruza hasta tu punto de partida, la misión falla."));
+            "El aviso va en el convoy. No dejes que pase.\n"
+            "Dispara a los barriles y vuela las tres carretas.\n"
+            "Si una llega donde empezaste, perdiste."));
     }
     vista->setBackgroundBrush(escena->backgroundBrush());
     vista->setScene(escena);
@@ -184,6 +202,8 @@ void VentanaJuego::abrirNivel(int numero) {
     volver->hide();
     siguiente->hide();
     reintentar->hide();
+    penonFacil->hide();
+    penonDificil->hide();
     paginas->setCurrentIndex(1);
     reloj->start(16);
     pedirMusica(numero);
@@ -341,6 +361,8 @@ void VentanaJuego::volverAlMenu() {
     volver->hide();
     siguiente->hide();
     reintentar->hide();
+    penonFacil->hide();
+    penonDificil->hide();
     if (menu)
         menu->mostrarRaiz();
     paginas->setCurrentIndex(0);
@@ -393,7 +415,7 @@ void VentanaJuego::colocarAvisos() {
     const int y = qMax(48, (vista->height() - aviso->height()) / 2 - 28);
     aviso->move(x, y);
     aviso->raise();
-    QPushButton *botones[] = {reintentar, siguiente, volver};
+    QPushButton *botones[] = {reintentar, siguiente, penonFacil, penonDificil, volver};
     int total = 0;
     int cuantos = 0;
     const int sep = 14;
@@ -426,9 +448,12 @@ void VentanaJuego::mostrarResultado() {
     aviso->setText(escena->mensajeFinal());
     aviso->show();
     const bool gano = escena->gano();
-    const bool sigue = campana && gano && nivelCurso < NIVEL_PENON;
+    const bool eligePenon = campana && gano && nivelCurso == NIVEL_ASALTO;
+    const bool sigue = campana && gano && nivelCurso < NIVEL_ASALTO;
     reintentar->setVisible(!gano);
     siguiente->setVisible(sigue);
+    penonFacil->setVisible(eligePenon);
+    penonDificil->setVisible(eligePenon);
     volver->setVisible(!sigue || !gano);
     colocarAvisos();
 }

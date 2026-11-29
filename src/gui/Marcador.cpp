@@ -153,7 +153,7 @@ QImage componerMarcador(const PiezasHud &p, int vidas, float salud, int municion
 
     const float parte = qBound(0.f, salud, 1.f);
     const float furiaParte = qBound(0.f, furia, 1.f);
-    const int balasVisibles = municion <= 0 ? 0 : qBound(1, qRound(6.f * municion / 20.f), 6);
+    const int balasVisibles = municion <= 0 ? 0 : qBound(1, qRound(6.f * municion / 30.f), 6);
 
     const int altoArriba = 64;
     const int sepX = 8;
@@ -196,7 +196,7 @@ QImage componerMarcador(const PiezasHud &p, int vidas, float salud, int municion
         QFont letra(QStringLiteral("Georgia"), tamComun, QFont::Bold);
         letra.setLetterSpacing(QFont::AbsoluteSpacing, 1.0);
         QFontMetrics medida(letra);
-        const QString muestra = QString::number(municion) + QStringLiteral("/20");
+        const QString muestra = QString::number(municion) + QStringLiteral("/30");
         while (tamComun > 8 && medida.horizontalAdvance(muestra) > cajaBalas.width() - 8) {
             --tamComun;
             letra.setPointSize(tamComun);
@@ -227,11 +227,11 @@ QImage componerMarcador(const PiezasHud &p, int vidas, float salud, int municion
         const int corte = p.zonaBalas.x() + p.zonaBalas.width() * balasVisibles / 6;
         pb.fillRect(escalar(QRect(corte, p.zonaBalas.y(), p.zonaBalas.right() - corte, p.zonaBalas.height()), eb), p.tapa);
     }
-    pintarCifra(pb, escalar(p.cifraBalas, eb), QString::number(municion) + QStringLiteral("/20"), tamComun);
+    pintarCifra(pb, escalar(p.cifraBalas, eb), QString::number(municion) + QStringLiteral("/30"), tamComun);
     pb.end();
 
     QPainter pg(&granadasD);
-    pintarCifra(pg, escalar(p.cifraGranadas, eg), QString::number(qMax(0, granadas)) + QStringLiteral("/6"), tamComun);
+    pintarCifra(pg, escalar(p.cifraGranadas, eg), QString::number(qMax(0, granadas)) + QStringLiteral("/10"), tamComun);
     pg.end();
 
     QPainter pf(&furiaD);

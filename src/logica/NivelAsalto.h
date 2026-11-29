@@ -5,25 +5,41 @@
 #include <vector>
 
 class Estructura;
+class Enemigo;
 
 class NivelAsalto : public Nivel {
 private:
-    float tiempoLimite;
     float tiempoRestante;
-    short tareasHechas;
-    bool polvorinVolado;
-    bool banderaTumbada;
-    bool canonInutilizado;
 
     Estructura *polvorin;
     Estructura *bandera;
     Estructura *canon;
     std::vector<Estructura *> torres;
+    std::vector<Estructura *> barriles;
     float enfriamientoAlarma;
+    float sinDeteccion;
+    float avisoRefuerzos;
+    float avisoResistencia;
+    float proximoSoldado;
     short siguientePunto;
+    short siguientePuerta;
+    short nivelAlarma;
+    bool coronelLlego;
+    bool resistencia;
 
     void revisarTareas();
-    bool rocketEnSalida() const;
+    void mantenerEnElCampamento();
+    void disparoDelCanon();
+    void vigilar(float dt);
+    void subirAlarma();
+    void aplicarNivelAlarma();
+    void procesarBarriles();
+    void soltarSoldados(short cuantos);
+    void generarRefuerzos();
+    void tareaCompletada();
+    void iniciarResistencia();
+    float visionActual() const;
+    Enemigo *crearSoldado(float x, float y);
 
 public:
     NivelAsalto();
@@ -33,23 +49,21 @@ public:
     bool victoria() const override;
     bool derrota() const override;
 
-    void actualizarReloj(float dt);
-    void generarRefuerzos();
     bool tareasCompletas() const;
 
     float getTiempoRestante() const;
-    float getTiempoLimite() const;
-    short getTareasHechas() const;
     bool estaPolvorinVolado() const;
     bool estaBanderaTumbada() const;
     bool estaCanonInutilizado() const;
-    float getSalidaX() const;
-    float getSalidaY() const;
-    float getSalidaRadio() const;
     Estructura *getPolvorin() const;
     Estructura *getBandera() const;
     Estructura *getCanon() const;
     const std::vector<Estructura *> &getTorres() const;
+
+    short getNivelAlarma() const;
+    float getAvisoRefuerzos() const;
+    float getAvisoResistencia() const;
+    bool estaEnResistencia() const;
 };
 
 #endif

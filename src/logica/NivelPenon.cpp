@@ -50,9 +50,13 @@ NivelPenon::NivelPenon(short nivelDificultad, Capitan::Memoria *memoria)
     agregarEntidad(cima);
     registrarPlataforma(cima);
 
+    const bool dura = nivelDificultad == DIF_DIFICIL;
+    const float escalaAmplitud = dura ? 1.8f : 1.0f;
+    const float escalaOmega = dura ? 1.4f : 1.0f;
     for (short i = 0; i < 2; ++i) {
         Estructura *p = new Estructura(EST_PLATAFORMA, LATERAL_X[i], LATERAL_Y[i]);
-        p->agregarModelo(new MovOscilatorio(LATERAL_Y[i], LATERAL_AMPLITUD[i], LATERAL_OMEGA[i], i == 0 ? 0.f : PI_F, true, LATERAL_X[i]));
+        p->agregarModelo(new MovOscilatorio(LATERAL_Y[i], LATERAL_AMPLITUD[i] * escalaAmplitud,
+                                            LATERAL_OMEGA[i] * escalaOmega, i == 0 ? 0.f : PI_F, true, LATERAL_X[i]));
         agregarEntidad(p);
         registrarPlataforma(p);
     }
@@ -108,6 +112,13 @@ void NivelPenon::actualizar(float dt) {
             disparosCanon.push_back(p);
             emitirEvento(EV_CANON_DISPARA);
             if (capitan->getFase() == FASE_CANON) emitirEvento(EV_VOZ_FUEGO);
+        }
+    }
+    if (capitan->consumirDisparo()) {
+        Proyectil *p = capitan->disparar(rocket->getCentroX(), rocket->getY() + rocket->getAlto() * 0.35f);
+        if (p) {
+            agregarEntidad(p);
+            emitirEvento(EV_DISPARO_ENEMIGO);
         }
     }
     seguirDisparos();

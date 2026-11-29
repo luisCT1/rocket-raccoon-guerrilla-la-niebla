@@ -366,15 +366,29 @@ void Sonido::eventos(const std::vector<short> &lista, bool furioso) {
         case EV_RECO_MUNICION: tocar("recoMunicion"); break;
         case EV_RECO_GRANADA: tocar("recoGranada"); break;
         case EV_RECO_FURIA: tocar("recoFuria"); break;
-        case EV_PASO: tocar("paso"); break;
+        case EV_PASO: break;
         case EV_AGACHARSE: tocar("agachar"); break;
         case EV_CASCO: tocar("casco"); break;
-        case EV_MARCHA: tocar("marcha"); break;
+        case EV_MARCHA: break;
         case EV_CARRETA: tocar("carreta"); break;
         case EV_ATERRIZAJE: tocar("aterrizar"); break;
-        case EV_ALARMA: tocar("alarma"); break;
+        case EV_ALARMA:
+            tocar("alarma");
+            if (nivel == NIVEL_ASALTO)
+                play(QStringLiteral("N2_voz_fuego"));
+            break;
+        case EV_BARRIL: tocar("explosion"); break;
+        case EV_REFUERZOS:
+            tocar("alarma");
+            if (nivel == NIVEL_ASALTO)
+                play(QStringLiteral("rocket_rapido"));
+            break;
         case EV_CANON_DISPARA: tocar("canon"); tocar("explosion"); break;
-        case EV_TAREA_COMPLETADA: tocar("madera"); break;
+        case EV_TAREA_COMPLETADA:
+            tocar("madera");
+            if (nivel == NIVEL_ASALTO)
+                play(QStringLiteral("rocket_objetivo_menos"));
+            break;
         case EV_ATAQUE_GIRATORIO:
             tocar("sable");
             if (nivel == NIVEL_PENON)

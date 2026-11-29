@@ -31,9 +31,12 @@ MenuInicio::MenuInicio(QWidget *parent) : QWidget(parent) {
     botonEmboscada = new QPushButton(QStringLiteral("Nivel 1. Emboscada"));
     botonAsalto = new QPushButton(QStringLiteral("Nivel 2. Asalto"));
     botonPenon = new QPushButton(QStringLiteral("Nivel 3. El Peñón"));
+    botonFacil = new QPushButton(QStringLiteral("Fácil"));
+    botonDificil = new QPushButton(QStringLiteral("Difícil"));
     botonVolver = new QPushButton(QStringLiteral("Volver"));
     botonSalir = new QPushButton(QStringLiteral("Salir"));
-    const QPushButton *botones[] = {botonCampana, botonJugar, botonEmboscada, botonAsalto, botonPenon, botonVolver, botonSalir};
+    const QPushButton *botones[] = {botonCampana, botonJugar, botonEmboscada, botonAsalto, botonPenon,
+                                    botonFacil, botonDificil, botonVolver, botonSalir};
     for (const QPushButton *boton : botones) {
         const_cast<QPushButton *>(boton)->setStyleSheet(QString::fromLatin1(kBoton));
         const_cast<QPushButton *>(boton)->setCursor(Qt::PointingHandCursor);
@@ -48,6 +51,8 @@ MenuInicio::MenuInicio(QWidget *parent) : QWidget(parent) {
     columna->addWidget(botonEmboscada);
     columna->addWidget(botonAsalto);
     columna->addWidget(botonPenon);
+    columna->addWidget(botonFacil);
+    columna->addWidget(botonDificil);
     columna->addWidget(botonVolver);
     columna->addWidget(botonSalir);
     atajo = new QLabel(QStringLiteral("Enter: campaña completa"));
@@ -69,8 +74,15 @@ MenuInicio::MenuInicio(QWidget *parent) : QWidget(parent) {
     connect(botonJugar, &QPushButton::clicked, this, &MenuInicio::mostrarNiveles);
     connect(botonEmboscada, &QPushButton::clicked, this, [this] { emit nivelElegido(NIVEL_EMBOSCADA); });
     connect(botonAsalto, &QPushButton::clicked, this, [this] { emit nivelElegido(NIVEL_ASALTO); });
-    connect(botonPenon, &QPushButton::clicked, this, [this] { emit nivelElegido(NIVEL_PENON); });
-    connect(botonVolver, &QPushButton::clicked, this, &MenuInicio::mostrarRaiz);
+    connect(botonPenon, &QPushButton::clicked, this, &MenuInicio::mostrarDificultad);
+    connect(botonFacil, &QPushButton::clicked, this, [this] { emit penonElegido(DIF_FACIL); });
+    connect(botonDificil, &QPushButton::clicked, this, [this] { emit penonElegido(DIF_DIFICIL); });
+    connect(botonVolver, &QPushButton::clicked, this, [this] {
+        if (eligiendoDificultad)
+            mostrarNiveles();
+        else
+            mostrarRaiz();
+    });
     connect(botonSalir, &QPushButton::clicked, this, &MenuInicio::salir);
     mostrarRaiz();
 }
@@ -81,6 +93,7 @@ bool MenuInicio::estaEligiendoNivel() const {
 
 void MenuInicio::mostrarRaiz() {
     eligiendoNivel = false;
+    eligiendoDificultad = false;
     botonCampana->show();
     botonJugar->show();
     botonSalir->show();
@@ -88,11 +101,14 @@ void MenuInicio::mostrarRaiz() {
     botonEmboscada->hide();
     botonAsalto->hide();
     botonPenon->hide();
+    botonFacil->hide();
+    botonDificil->hide();
     botonVolver->hide();
 }
 
 void MenuInicio::mostrarNiveles() {
     eligiendoNivel = true;
+    eligiendoDificultad = false;
     botonCampana->hide();
     botonJugar->hide();
     botonSalir->hide();
@@ -100,6 +116,23 @@ void MenuInicio::mostrarNiveles() {
     botonEmboscada->show();
     botonAsalto->show();
     botonPenon->show();
+    botonFacil->hide();
+    botonDificil->hide();
+    botonVolver->show();
+}
+
+void MenuInicio::mostrarDificultad() {
+    eligiendoNivel = true;
+    eligiendoDificultad = true;
+    botonCampana->hide();
+    botonJugar->hide();
+    botonSalir->hide();
+    atajo->hide();
+    botonEmboscada->hide();
+    botonAsalto->hide();
+    botonPenon->hide();
+    botonFacil->show();
+    botonDificil->show();
     botonVolver->show();
 }
 

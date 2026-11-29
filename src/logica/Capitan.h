@@ -45,6 +45,9 @@ private:
     float distanciaRocket;
     short ladoRocket;
     bool rocketEnAlto;
+    float velocidadRocketX;
+    float rocketXPrevio;
+    bool conXPrevio;
     float radioOido;
     float retrasoReaccion;
     short estimuloPendiente;
@@ -56,6 +59,11 @@ private:
     std::array<bool, ACC_NUM> bloqueadas;
     float agresividad;
     float factorRecarga;
+    float prediccionCanon;
+    bool modoDificil;
+    float pistolaMuestra;
+    float recargaPistola;
+    bool ordenPistola;
 
     short idAccion;
     float accionRestante, accionDuracion;
@@ -111,6 +119,8 @@ public:
     float radioTromba() const;
 
     void fijarDificultad(short nivel);
+    bool consumirDisparo();
+    bool esDificil() const;
 
     void percibir(const Rocket *r, float dt);
     short estimulo() const;

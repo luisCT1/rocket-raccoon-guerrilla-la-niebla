@@ -68,8 +68,10 @@ Capitan::Capitan(float x_, float y_, Memoria *memoria_)
       inicioAccion(ACC_NINGUNA),
       giro(nullptr), factorVelocidad(1.f), derrotado(false), encontrado(false),
       estimuloVisible(ESTIM_NINGUNO), intensidadEstimulo(0.f), distanciaRocket(0.f), ladoRocket(1), rocketEnAlto(false),
+      velocidadRocketX(0.f), rocketXPrevio(0.f), conXPrevio(false),
       radioOido(400.f), retrasoReaccion(0.f), estimuloPendiente(ESTIM_NINGUNO), intensidadPendiente(0.f), esperaReaccion(0.f),
-      agresividad(1.f), factorRecarga(1.f),
+      agresividad(1.f), factorRecarga(1.f), prediccionCanon(0.30f),
+      modoDificil(false), pistolaMuestra(0.f), recargaPistola(1.1f), ordenPistola(false),
       idAccion(ACC_NINGUNA), accionRestante(0.f), accionDuracion(0.f), destinoX(0.f), destinoY(0.f),
       accionFinalizada(true), accionAcierto(false),
       memoriaPropia(), memoria(memoria_ ? memoria_ : &memoriaPropia),
@@ -124,6 +126,16 @@ void Capitan::actualizar(float dt) {
         acumulador = 0.f;
     }
     moverse(dt);
+    if (pistolaMuestra > 0.f)
+        pistolaMuestra = pistolaMuestra > dt ? pistolaMuestra - dt : 0.f;
+    if (recargaPistola > 0.f)
+        recargaPistola -= dt;
+    if (modoDificil && encontrado && objetivo && accionFinalizada && recargaPistola <= 0.f
+        && distanciaRocket > 80.f && distanciaRocket < 560.f) {
+        recargaPistola = vida <= vidaMax * 0.5f ? 1.8f : 1.15f;
+        pistolaMuestra = 0.36f;
+        ordenPistola = true;
+    }
     notarDesplazamiento(x0, y0);
 }
 
@@ -168,6 +180,7 @@ void Capitan::moverse(float dt) {
         paso = -sentido * vel;
     } else if (!accionFinalizada && (idAccion == ACC_ACOSAR || idAccion == ACC_GIRATORIO || idAccion == ACC_TROMBA)) {
         if (dist > 100.f) paso = sentido * vel;
+        if (modoDificil && idAccion == ACC_TROMBA) paso *= 1.8f;
     } else if (!accionFinalizada && idAccion == ACC_CANON) {
         if (dist < 280.f) paso = -sentido * vel * 0.65f;
         else if (dist > 520.f) paso = sentido * vel * 0.65f;
@@ -195,7 +208,17 @@ short Capitan::clase() const {
 
 short Capitan::estadoVisual() const {
     if (derrotado) return 99;
-    return accionFinalizada ? 0 : static_cast<short>(idAccion + 1);
+    if (pistolaMuestra > 0.f) return 14;
+    const bool herido = vidaMax > 0.f && vida <= vidaMax * 0.5f;
+    if (!accionFinalizada) {
+        if (idAccion == ACC_REPLEGARSE && herido) return 17;
+        if (idAccion == ACC_ACOSAR || idAccion == ACC_GIRATORIO) return modoDificil ? 16 : 15;
+        if (idAccion == ACC_TROMBA) return modoDificil ? 18 : 12;
+        if (idAccion == ACC_CANON) return modoDificil ? 14 : 11;
+        if (idAccion == ACC_REPLEGARSE) return 11;
+    }
+    if (avanzo) return modoDificil ? 12 : 11;
+    return 10;
 }
 
 bool Capitan::esSolida() const {
@@ -208,6 +231,8 @@ void Capitan::alChocar(Entidad &otra) {
 
 void Capitan::recibirDanio(float cantidad) {
     if (derrotado || cantidad <= 0.f) return;
+    if (vidaMax > 0.f && vida <= vidaMax * 0.5f && !accionFinalizada && idAccion == ACC_REPLEGARSE)
+        cantidad *= 0.4f;
     impactoPendiente = true;
     bajoFuego = 2.6f;
     vida -= cantidad;
@@ -343,10 +368,11 @@ void Capitan::posicionGiratorio(float &gx, float &gy) const {
     giro->posicion(gx, gy);
 }
 
-static const float DIF_RETRASO[3]     = { 0.60f, 0.35f, 0.15f };
-static const float DIF_TASA[3]        = { 0.10f, 0.20f, 0.35f };
-static const float DIF_AGRESIVIDAD[3] = { 0.80f, 1.00f, 1.30f };
-static const float DIF_VELOCIDAD[3]   = { 0.75f, 1.00f, 1.35f };
+static const float DIF_RETRASO[3]     = { 0.30f, 0.30f, 0.12f };
+static const float DIF_TASA[3]        = { 0.20f, 0.20f, 0.40f };
+static const float DIF_AGRESIVIDAD[3] = { 1.10f, 1.10f, 1.15f };
+static const float DIF_VELOCIDAD[3]   = { 1.00f, 1.00f, 1.15f };
+static const float DIF_PREDICCION[3]  = { 0.30f, 0.30f, 0.90f };
 
 void Capitan::fijarDificultad(short nivel) {
     if (nivel < DIF_FACIL || nivel > DIF_DIFICIL) throw std::out_of_range("Capitan: dificultad desconocida");
@@ -354,7 +380,17 @@ void Capitan::fijarDificultad(short nivel) {
     fijarTasaAprendizaje(DIF_TASA[nivel]);
     fijarAgresividad(DIF_AGRESIVIDAD[nivel]);
     fijarVelocidadAtaques(DIF_VELOCIDAD[nivel]);
+    prediccionCanon = DIF_PREDICCION[nivel];
+    modoDificil = nivel == DIF_DIFICIL;
 }
+
+bool Capitan::consumirDisparo() {
+    if (!ordenPistola) return false;
+    ordenPistola = false;
+    return true;
+}
+
+bool Capitan::esDificil() const { return modoDificil; }
 
 bool Capitan::trombaActiva() const {
     return !derrotado && !accionFinalizada && idAccion == ACC_TROMBA;
@@ -377,6 +413,13 @@ void Capitan::percibir(const Rocket *r, float dt) {
     distanciaRocket = std::sqrt(dx * dx + dy * dy);
     ladoRocket = dx >= 0.f ? 1 : -1;
     rocketEnAlto = r->getCentroY() < getCentroY() - UMBRAL_ALTO;
+    const float cxRocket = r->getCentroX();
+    if (conXPrevio && dt > 0.f) {
+        const float v = (cxRocket - rocketXPrevio) / dt;
+        velocidadRocketX = v > 400.f ? 400.f : (v < -400.f ? -400.f : v);
+    }
+    rocketXPrevio = cxRocket;
+    conXPrevio = true;
     const float distPrevia = std::fabs((r->getXAnterior() + r->getAncho() * 0.5f) - getCentroX());
     seAcerca = distPrevia > std::fabs(dx) + 0.6f;
 
@@ -488,6 +531,18 @@ float Capitan::puntaje(short a) const {
     }
     if (a == ACC_CANON && peso(ACC_CANON) < -0.35f && distanciaRocket < LEJOS)
         s -= 1.8f;
+    const bool herido = vidaMax > 0.f && vida <= vidaMax * 0.5f;
+    if (herido && a == ACC_REPLEGARSE)
+        s += modoDificil ? 1.5f : 3.6f;
+    if (modoDificil) {
+        if (a == ACC_TROMBA) s += 1.3f;
+        if (a == ACC_GIRATORIO) s += 1.0f;
+        if (a == ACC_CANON) s += 0.6f;
+    } else {
+        if (a == ACC_TROMBA) s -= 0.8f;
+        if (a == ACC_GIRATORIO) s -= 0.5f;
+        if (a == ACC_ACOSAR) s += 0.7f;
+    }
     return s + peso(a);
 }
 
@@ -565,7 +620,7 @@ void Capitan::ejecutarAccion(short a, const Rocket *r) {
 
     if (a == ACC_CANON) {
         ordenCanon = true;
-        canonX = destinoX;
+        canonX = destinoX + velocidadRocketX * prediccionCanon;
         canonY = destinoY;
         pedirVoz();
     } else if (a == ACC_TROMBA) {

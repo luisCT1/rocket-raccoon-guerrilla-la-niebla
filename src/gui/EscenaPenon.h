@@ -2,12 +2,11 @@
 #define ESCENA_PENON_H
 
 #include "EscenaMision.h"
+#include "Eventos.h"
 #include "Marcador.h"
 
 #include <QHash>
-#include <QImage>
 #include <QPixmap>
-#include <QPoint>
 #include <QSet>
 #include <QVector>
 
@@ -21,7 +20,7 @@ class Sonido;
 
 class EscenaPenon : public EscenaMision {
 public:
-    EscenaPenon();
+    explicit EscenaPenon(short dificultad = DIF_FACIL);
     ~EscenaPenon() override;
 
     void pulsar(int tecla) override;
@@ -93,7 +92,10 @@ private:
     QVector<QPixmap> capitanGiro;
     QVector<QPixmap> capitanTromba;
     QVector<QPixmap> capitanRepliegue;
+    QVector<QPixmap> capitanSalto;
+    QVector<QPixmap> capitanRueda;
     QVector<QPixmap> capitanMuerte;
+    QPixmap marcoVida;
 
     QVector<QPixmap> canonCuadros;
     QVector<QPixmap> balaCanon;
@@ -112,18 +114,6 @@ private:
     QVector<QPixmap> rocas;
 
     PiezasHud piezasHud;
-    QImage panelVidas;
-    QVector<QImage> corazones;
-    QVector<QPoint> posCorazon;
-    QImage barraLlena;
-    QImage barraVacia;
-    QRect rojoBarra;
-    QRect textoBarra;
-    QImage balasLlenas;
-    QImage balasVacias;
-    QVector<QImage> iconosBala;
-    QVector<QPoint> posBala;
-    QRect textoBalas;
     QGraphicsPixmapItem *marcador = nullptr;
     QGraphicsPixmapItem *marcadorJefe = nullptr;
     QGraphicsPixmapItem *bandera = nullptr;
@@ -139,6 +129,8 @@ private:
     float avisoTiempo = 0.f;
     float edadMuerte = 0.f;
     float capitanX = 0.f;
+    float capitanY = 0.f;
+    float saltoCapitan = 0.f;
     short faseVista = 1;
     QString avisoFase;
     Sonido *sonidos = nullptr;
