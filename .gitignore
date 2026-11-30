@@ -82,3 +82,8 @@ Testing/
 
 # vcpkg
 vcpkg_installed/
+/.qtcreator
+/build/Desktop_Qt_6_11_1_MinGW_64_bit_Debug/.qtc_clangd
+/build/Desktop_Qt_6_11_1_MinGW_64_bit_Debug
+/build/Desktop_Qt_6_11_1_MinGW_64_bit_Debug
+/.qtcreator
