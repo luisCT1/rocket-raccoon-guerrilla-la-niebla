@@ -1,84 +1,81 @@
-# Compilados / objetos
+# Prerequisites
 *.d
+
+# Compiled Object files
 *.slo
 *.lo
 *.o
 *.obj
+
+# Precompiled Headers
 *.gch
 *.pch
+
+# Linker files
 *.ilk
+
+# Debugger Files
 *.pdb
+
+# Compiled Dynamic libraries
 *.so
 *.dylib
 *.dll
+*.so.*
+
+
+# Fortran module files
+*.mod
+*.smod
+
+# Compiled Static libraries
+*.lai
+*.la
 *.a
 *.lib
+
+# Executables
 *.exe
 *.out
 *.app
-*.dwo
 
-# Carpetas de build de Qt Creator / qmake
+# Build directories
 build/
-bin/
 Build/
 build-*/
-debug/
-release/
-Debug/
-Release/
-*_autogen/
 
-# Archivos generados por qmake / moc / uic / rcc
-Makefile
-Makefile.*
-*.pro.user
-*.pro.user.*
-*.qmake.stash
-moc_*.cpp
-moc_*.h
-ui_*.h
-qrc_*.cpp
-object_script.*
-*.Debug
-*.Release
-
-# CMake (por si lo usan después)
+# CMake generated files
 CMakeFiles/
 CMakeCache.txt
 cmake_install.cmake
+Makefile
 install_manifest.txt
 compile_commands.json
-CMakeLists.txt.user
-cmake-build-*/
 
-# Qt Creator / IDE
-.qtcreator/
-.qtc_clangd/
-*.autosave
-*.qmlproject.user
-*.qmlproject.user.*
-.vscode/
-.idea/
-*.user
-*.user.*
-
-# Google Drive / Windows
-desktop.ini
-**/desktop.ini
-Thumbs.db
-ehthumbs.db
-Desktop.ini
-$RECYCLE.BIN/
-
-# Temporales / logs / backups
+# Temporary files
 *.tmp
 *.log
 *.bak
 *.swp
-*~
-.cache/
-Testing/
 
 # vcpkg
 vcpkg_installed/
+
+# debug information files
+*.dwo
+
+# test output & cache
+Testing/
+.cache/
+# Archivos de Windows
+desktop.ini
+**/desktop.ini
+
+# Archivos temporales de Qt Creator
+.qtcreator/
+*.pro.user
+*.pro.user.*
+
+# Ejecutables y archivos compilados
+bin/
+build/
