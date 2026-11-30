@@ -43,6 +43,7 @@ private:
 
 public:
     NivelAsalto();
+    ~NivelAsalto() override;
 
     void actualizar(float dt) override;
     bool victoria() const override;

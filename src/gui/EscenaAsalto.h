@@ -25,7 +25,9 @@ class Entidad;
 class Estructura;
 class Juego;
 class NivelAsalto;
+class Recogible;
 class Rocket;
+class Sonido;
 
 class EscenaAsalto : public EscenaMision {
 public:
@@ -34,14 +36,16 @@ public:
 
     void pulsar(int tecla) override;
     void soltar(int tecla) override;
+    void mantener(int tecla) override;
     void apuntar(float x, float y) override;
     void avanzar(float dt) override;
-    void fijarProporcion(float aspecto) override;
+    void fijarProporcion(float aspecto);
 
     QRectF rectCamara() const override;
     QString textoHud() const override;
     QString mensajeFinal() const override;
     bool gano() const override;
+    bool enFuria() const override;
     bool acabo() const override;
 
 private:
@@ -88,6 +92,7 @@ private:
     void vestirSoldado(Enemigo *enemigo, Pieza &pieza);
     void vestirEstructura(Estructura *estructura, Pieza &pieza);
     void vestirProyectil(Entidad *entidad, Pieza &pieza);
+    void vestirRecogible(Recogible *reco, Pieza &pieza);
     void retirarPieza(Pieza &pieza);
     void poner(Pieza &pieza, const QPixmap &imagen, float x, float y);
     void lanzarEfecto(short tipo, float x, float y, float radio, bool espejo = false, float retraso = 0.f);
@@ -106,6 +111,7 @@ private:
 
     Juego *juego = nullptr;
     NivelAsalto *nivel = nullptr;
+    Sonido *sonido = nullptr;
 
     QHash<Entidad *, Pieza> piezas;
     std::vector<Efecto> efectos;
@@ -148,6 +154,7 @@ private:
     QPixmap balaEnemiga;
     QPixmap bolaCanon;
     QPixmap granadaVuelo;
+    QVector<QPixmap> iconos;
 
     PiezasHud piezasHud;
     QGraphicsPixmapItem *marcador = nullptr;
@@ -201,6 +208,7 @@ private:
     float rocketSaludPrev = -1.f;
     short rocketVidasPrev = -1;
     bool rocketMiraDer = true;
+    bool tiempoAvisado = false;
 };
 
 #endif

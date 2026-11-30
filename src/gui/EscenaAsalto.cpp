@@ -6,6 +6,7 @@
 #include "Juego.h"
 #include "NivelAsalto.h"
 #include "Proyectil.h"
+#include "Recogible.h"
 #include "Rocket.h"
 #include "Sonido.h"
 
@@ -54,7 +55,8 @@ enum FilaRocket {
     ROCKET_DISPARA_Y_GRANADA = 5,
     ROCKET_DASH = 7,
     ROCKET_DANIO = 8,
-    ROCKET_REPOSO = 10
+    ROCKET_REPOSO = 10,
+    ROCKET_FRENTE = 0
 };
 enum FilaSoldado {
     SOLDADO_CAMINA_2 = 2, SOLDADO_CAMINA_3 = 3,
@@ -170,6 +172,25 @@ QPixmap esfera(int lado, const QColor &centro, const QColor &borde) {
     return px;
 }
 
+QPixmap balaBrillante(const QColor &color, int diametro, bool furia) {
+    const int lado = diametro + 10;
+    QPixmap mapa(lado, lado);
+    mapa.fill(Qt::transparent);
+    QPainter pintor(&mapa);
+    pintor.setRenderHint(QPainter::Antialiasing);
+    pintor.setPen(Qt::NoPen);
+    pintor.setBrush(furia ? QColor(255, 70, 16, 120) : QColor(color.red(), color.green(), color.blue(), 90));
+    pintor.drawEllipse(0, 0, lado - 1, lado - 1);
+    pintor.setPen(QPen(furia ? QColor(70, 8, 4) : QColor(36, 18, 6), 2));
+    pintor.setBrush(color);
+    pintor.drawEllipse(5, 5, diametro - 1, diametro - 1);
+    pintor.setPen(Qt::NoPen);
+    pintor.setBrush(furia ? QColor(255, 214, 120) : QColor(255, 248, 214));
+    const int nucleo = qMax(6, diametro / 3);
+    pintor.drawEllipse(5 + (diametro - nucleo) / 2, 5 + (diametro - nucleo) / 2, nucleo, nucleo);
+    return mapa;
+}
+
 QPixmap pintarSombra() {
     QPixmap px(52, 16);
     px.fill(Qt::transparent);
@@ -246,6 +267,7 @@ EscenaAsalto::EscenaAsalto() {
     setItemIndexMethod(QGraphicsScene::NoIndex);
     setSceneRect(0, 0, 1600, 900);
     setBackgroundBrush(QColor(40, 34, 28));
+    sonido = new Sonido(this, NIVEL_ASALTO);
     efectos.reserve(kMaxEfectos);
     reserva.reserve(kMaxEfectos);
     eventos.reserve(32);
@@ -267,6 +289,7 @@ EscenaAsalto::EscenaAsalto() {
 }
 
 EscenaAsalto::~EscenaAsalto() {
+    delete sonido;
     delete juego;
 }
 
@@ -334,14 +357,26 @@ void EscenaAsalto::cargarSprites() {
 
     sombraSuave = pintarSombra();
     chispa = esfera(24, QColor(255, 250, 200, 255), QColor(255, 150, 40, 0));
-    balaRocket = esfera(10, QColor(255, 246, 170), QColor(238, 170, 40));
-    balaEnemiga = esfera(10, QColor(255, 150, 120), QColor(170, 36, 30));
+    balaRocket = balaBrillante(QColor(255, 214, 70), 22, false);
+    balaEnemiga = balaBrillante(QColor(255, 48, 36), 18, false);
     bolaCanon = esfera(18, QColor(104, 106, 112), QColor(22, 22, 26));
     granadaVuelo = esfera(16, QColor(132, 180, 90), QColor(38, 66, 30));
 
     const QPixmap hoja(QStringLiteral(":/nivel1/sprint_vidas_municion.png"));
     if (!hoja.isNull())
         prepararMarcador(hoja.toImage().convertToFormat(QImage::Format_ARGB32), piezasHud);
+
+    const QPixmap hojaIconos(QStringLiteral(":/nivel1/sprint_iconos.png"));
+    iconos = {
+        hojaIconos.copy(200, 41, 735, 426),
+        hojaIconos.copy(189, 534, 738, 456),
+        hojaIconos.copy(219, 1005, 624, 470),
+        hojaIconos.copy(203, 1485, 660, 562)
+    };
+    for (QPixmap &icono : iconos) {
+        if (!icono.isNull())
+            icono = icono.scaledToHeight(52, Qt::SmoothTransformation);
+    }
 }
 
 void EscenaAsalto::armarEscenario() {
@@ -490,6 +525,8 @@ void EscenaAsalto::soltar(int tecla) {
     teclas.remove(tecla);
 }
 
+void EscenaAsalto::mantener(int) {}
+
 void EscenaAsalto::apuntar(float x, float y) {
     punteroX = x;
     punteroY = y;
@@ -523,14 +560,16 @@ void EscenaAsalto::avanzar(float dt) {
 
     juego->actualizar(dt);
     nivel->tomarEventos(eventos);
-    if (sonido)
-        sonido->procesar(eventos);
-    eventos.clear();
-
     rocket = nivel->jugador();
+    if (sonido)
+        sonido->eventos(eventos, rocket && rocket->estaFurioso());
+    eventos.clear();
+    if (sonido && nivel && !tiempoAvisado && !nivel->estaEnResistencia() && nivel->getTiempoRestante() <= 15.f && nivel->getTiempoRestante() > 0.f) {
+        tiempoAvisado = true;
+        sonido->play(QStringLiteral("rocket_acaba_tiempo"));
+    }
+
     if (rocket) {
-        if (sonido)
-            sonido->ritmo(QStringLiteral("paso"), rocket->getVidas() > 0 && rocket->estadoVisual() == 1, 300);
         if (rocket->getVidas() <= 0)
             rocketMuerteT += dt;
         const float ancho = nivel->getAnchoMundo();
@@ -590,6 +629,11 @@ QString EscenaAsalto::mensajeFinal() const {
 
 bool EscenaAsalto::gano() const {
     return nivel && nivel->fueGanado();
+}
+
+bool EscenaAsalto::enFuria() const {
+    Rocket *rocket = nivel ? nivel->jugador() : nullptr;
+    return rocket && rocket->estaFurioso();
 }
 
 bool EscenaAsalto::acabo() const {
@@ -752,6 +796,9 @@ void EscenaAsalto::sincronizar(float dt) {
         case CLASE_PROYECTIL:
             vestirProyectil(entidad, pieza);
             break;
+        case CLASE_RECOGIBLE:
+            vestirRecogible(static_cast<Recogible *>(entidad), pieza);
+            break;
         default:
             break;
         }
@@ -781,8 +828,14 @@ void EscenaAsalto::vestirRocket(Rocket *rocket, Pieza &pieza) {
         rocketMiraDer = true;
     else if (dir == 'L')
         rocketMiraDer = false;
-    if ((rocketDisparoT > 0.f || rocketLanzaT > 0.f) && hayApunte)
-        rocketMiraDer = punteroX >= cx;
+    float apuntaX = rocketMiraDer ? 1.f : -1.f;
+    float apuntaY = 0.f;
+    if (hayApunte) {
+        apuntaX = punteroX - cx;
+        apuntaY = punteroY - (pie - 40.f);
+        rocketMiraDer = apuntaX >= 0.f;
+    }
+    const bool vertical = std::fabs(apuntaY) > std::fabs(apuntaX) * 0.85f;
 
     int fila = Atlas::ROCKET_REPOSO;
     int col = int(tiempo * 4.f) % Atlas::ROCKET_COLUMNAS;
@@ -796,18 +849,29 @@ void EscenaAsalto::vestirRocket(Rocket *rocket, Pieza &pieza) {
         fila = Atlas::ROCKET_DANIO;
         col = 1 + int(tiempo * 12.f) % 2;
     } else if (rocketLanzaT > 0.f) {
-        fila = Atlas::ROCKET_DISPARA_Y_GRANADA;
+        fila = vertical ? (apuntaY < 0.f ? Atlas::ROCKET_CAMINA_1 : Atlas::ROCKET_FRENTE) : Atlas::ROCKET_DISPARA_Y_GRANADA;
         col = 3 + std::min(2, int((kLanzaRocket - rocketLanzaT) / (kLanzaRocket / 3.f)));
     } else if (rocketDisparoT > 0.f) {
-        fila = Atlas::ROCKET_DISPARA;
-        col = 2 + int(tiempo * 18.f) % 3;
+        fila = vertical ? (apuntaY < 0.f ? Atlas::ROCKET_CAMINA_1 : Atlas::ROCKET_FRENTE) : Atlas::ROCKET_DISPARA;
+        col = vertical ? int(tiempo * 12.f) % Atlas::ROCKET_COLUMNAS : 2 + int(tiempo * 18.f) % 3;
     } else if (rocket->estadoVisual() == 1) {
-        fila = (dir == 'U' || dir == 'D') ? Atlas::ROCKET_CAMINA_1 : Atlas::ROCKET_CAMINA_DER;
+        fila = vertical ? (apuntaY < 0.f ? Atlas::ROCKET_CAMINA_1 : Atlas::ROCKET_FRENTE)
+                        : ((dir == 'U' || dir == 'D') ? Atlas::ROCKET_CAMINA_1 : Atlas::ROCKET_CAMINA_DER);
         col = int(tiempo * 10.f) % Atlas::ROCKET_COLUMNAS;
     }
 
     const bool espejo = !rocketMiraDer;
-    const QPixmap &imagen = celdaRocket(fila, col, espejo);
+    QPixmap imagen = celdaRocket(fila, col, espejo);
+    if (rocket->estaFurioso() && rocket->getVidas() > 0 && !imagen.isNull()) {
+        QPixmap teñido(imagen.size());
+        teñido.fill(Qt::transparent);
+        QPainter tinta(&teñido);
+        tinta.drawPixmap(0, 0, imagen);
+        tinta.setCompositionMode(QPainter::CompositionMode_SourceAtop);
+        tinta.fillRect(teñido.rect(), QColor(255, 72, 18, 110));
+        tinta.end();
+        imagen = teñido;
+    }
     const float pieX = espejo ? rocketAncho - rocketPieX : rocketPieX;
     poner(pieza, imagen, cx - pieX, pie - rocketPieY);
     pieza.item->setZValue(kZPersonaje + pie * 0.001f);
@@ -935,11 +999,30 @@ void EscenaAsalto::vestirEstructura(Estructura *estructura, Pieza &pieza) {
 }
 
 void EscenaAsalto::vestirProyectil(Entidad *entidad, Pieza &pieza) {
-    const QPixmap &imagen = pieza.bombeado ? (pieza.deRocket ? granadaVuelo : bolaCanon)
-                                           : (pieza.deRocket ? balaRocket : balaEnemiga);
+    static const QPixmap balaFuria = balaBrillante(QColor(255, 64, 18), 26, true);
+    const bool furiosa = pieza.deRocket && !pieza.bombeado
+        && static_cast<Proyectil *>(entidad)->getDanio() > 30.f;
+    const QPixmap &imagen = furiosa ? balaFuria
+        : (pieza.bombeado ? (pieza.deRocket ? granadaVuelo : bolaCanon)
+                          : (pieza.deRocket ? balaRocket : balaEnemiga));
     pieza.x = entidad->getCentroX();
     pieza.pieY = entidad->getCentroY();
     poner(pieza, imagen, pieza.x - imagen.width() / 2.f, pieza.pieY - imagen.height() / 2.f);
+}
+
+void EscenaAsalto::vestirRecogible(Recogible *reco, Pieza &pieza) {
+    const short tipo = reco->getTipo();
+    if (!reco->estaDisponible() || tipo < 0 || tipo >= iconos.size() || iconos.at(tipo).isNull()) {
+        pieza.item->hide();
+        return;
+    }
+    const QPixmap &puesto = iconos.at(tipo);
+    const float bob = std::sin(tiempo * 3.2f + reco->getX() * 0.02f) * 5.f;
+    poner(pieza, puesto,
+          reco->getCentroX() - puesto.width() / 2.f,
+          reco->getCentroY() - puesto.height() / 2.f + bob);
+    pieza.item->setZValue(kZCuerpo + 0.2f);
+    pieza.item->show();
 }
 
 void EscenaAsalto::retirarPieza(Pieza &pieza) {
