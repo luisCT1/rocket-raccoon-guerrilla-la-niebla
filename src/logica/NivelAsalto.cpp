@@ -3,12 +3,13 @@
 #include "Enemigo.h"
 #include "Estructura.h"
 #include "Proyectil.h"
+#include "Recogible.h"
 #include "Eventos.h"
 
 namespace {
 constexpr float ANCHO_MUNDO = 1600.f;
 constexpr float ALTO_MUNDO = 900.f;
-constexpr float TIEMPO_LIMITE = 10.f;
+constexpr float TIEMPO_LIMITE = 120.f;
 constexpr float CAMPAMENTO_X0 = 262.f, CAMPAMENTO_X1 = 1352.f;
 constexpr float CAMPAMENTO_Y0 = 285.f, CAMPAMENTO_Y1 = 704.f;
 constexpr float INICIO_X = 292.f;
@@ -109,8 +110,17 @@ NivelAsalto::NivelAsalto()
         agregarEntidad(b);
     }
 
-    for (short i = 0; i < NUM_PUNTOS; ++i) agregarEntidad(crearSoldado(PUNTO_X[i], PUNTO_Y[i]));
+    for (short i = 0; i < NUM_PUNTOS; ++i)
+        agregarEntidad(crearSoldado(PUNTO_X[i], PUNTO_Y[i]));
+
+    const float recoX[] = { 340.f, 520.f, 700.f, 860.f, 1120.f, 1280.f, 400.f };
+    const float recoY[] = { 340.f, 620.f, 380.f, 500.f, 600.f, 340.f, 600.f };
+    const short recoT[] = { RECO_MUNICION, RECO_GRANADA, RECO_FURIA, RECO_VIDA, RECO_MUNICION, RECO_GRANADA, RECO_FURIA };
+    for (short i = 0; i < 7; ++i)
+        agregarEntidad(new Recogible(recoT[i], recoX[i], recoY[i]));
 }
+
+NivelAsalto::~NivelAsalto() {}
 
 void NivelAsalto::actualizar(float dt) {
     if (terminado) return;
@@ -135,7 +145,8 @@ void NivelAsalto::actualizar(float dt) {
     }
 
     if (rocket->getVidas() <= 0) terminar(false);
-    else if (tiempoRestante <= 0.f) terminar(resistencia);
+    else if (tareasCompletas()) terminar(true);
+    else if (tiempoRestante <= 0.f) terminar(false);
 }
 
 void NivelAsalto::disparoDelCanon() {
@@ -194,7 +205,8 @@ void NivelAsalto::aplicarNivelAlarma() {
     canon->fijarCadencia(CADENCIA_CANON[nivelAlarma]);
     const float vision = visionActual();
     for (Entidad *e : entidades) {
-        if (e->clase() == CLASE_ENEMIGO) static_cast<Enemigo *>(e)->fijarAlcanceVision(vision);
+        if (e->clase() == CLASE_ENEMIGO)
+            static_cast<Enemigo *>(e)->fijarAlcanceVision(vision);
     }
 }
 
@@ -252,7 +264,8 @@ void NivelAsalto::mantenerEnElCampamento() {
     else if (x > xMax) x = xMax;
     if (y < CAMPAMENTO_Y0) y = CAMPAMENTO_Y0;
     else if (y > yMax) y = yMax;
-    if (x != rocket->getX() || y != rocket->getY()) rocket->setPosicion(x, y);
+    if (x != rocket->getX() || y != rocket->getY())
+        rocket->setPosicion(x, y);
 }
 
 void NivelAsalto::revisarTareas() {
@@ -260,19 +273,22 @@ void NivelAsalto::revisarTareas() {
         emitirEvento(EV_EXPLOSION);
         tareaCompletada();
     }
-    if (bandera->consumirDestruccion()) tareaCompletada();
+    if (bandera->consumirDestruccion())
+        tareaCompletada();
     if (canon->consumirDestruccion()) {
         emitirEvento(EV_EXPLOSION);
         tareaCompletada();
     }
-    const short destruidas = static_cast<short>((polvorin->estaDestruida() ? 1 : 0) + (bandera->estaDestruida() ? 1 : 0) + (canon->estaDestruida() ? 1 : 0));
+    const short destruidas = static_cast<short>(
+        (polvorin->estaDestruida() ? 1 : 0)
+        + (bandera->estaDestruida() ? 1 : 0)
+        + (canon->estaDestruida() ? 1 : 0));
     if (!coronelLlego && destruidas >= ESTRUCTURAS_PARA_OLEADA) {
         coronelLlego = true;
         soltarSoldados(SOLDADOS_POR_OLEADA);
         emitirEvento(EV_REFUERZOS);
         avisoRefuerzos = AVISO_REFUERZOS;
     }
-    if (!resistencia && tareasCompletas()) iniciarResistencia();
 }
 
 void NivelAsalto::tareaCompletada() {

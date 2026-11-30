@@ -39,8 +39,7 @@ Estructura::Estructura(short t, float x_, float y_)
       radioCono(0.f),
       apertura(0.f),
       cos2Media(0.f),
-      giro(nullptr),
-      soloApoyo(false) {
+      giro(nullptr) {
     if (tipo == EST_TORRE) {
         seguirModelos = false;
         fijarCono(RADIO_TORRE, APERTURA_TORRE);
@@ -64,7 +63,7 @@ short Estructura::estadoVisual() const {
 }
 
 bool Estructura::esSolida() const {
-    return !destruida && !soloApoyo;
+    return !destruida;
 }
 
 void Estructura::recibirDanio(float cantidad) {
@@ -139,24 +138,21 @@ float Estructura::anguloVigilancia() const { return giro ? giro->angulo() : 0.f;
 float Estructura::getRadioCono() const { return radioCono; }
 float Estructura::getApertura() const { return apertura; }
 
+void Estructura::fijarResistencia(float valor) {
+    if (valor <= 0.f) throw std::invalid_argument("Estructura: la resistencia debe ser mayor que 0");
+    resistencia = valor;
+}
+
+void Estructura::fijarTamano(float ancho_, float alto_) {
+    if (ancho_ <= 0.f || alto_ <= 0.f) throw std::invalid_argument("Estructura: el tamaño debe ser mayor que 0");
+    ancho = ancho_;
+    alto = alto_;
+}
+
 void Estructura::fijarCadencia(float segundos) {
     if (segundos <= 0.f) throw std::invalid_argument("Estructura: la cadencia debe ser mayor que 0");
     cadencia = segundos;
     if (tiempoDisparo > segundos) tiempoDisparo = segundos;
-}
-
-void Estructura::fijarResistencia(float valor) {
-    if (valor > 0.f && !destruida) resistencia = valor;
-}
-
-void Estructura::fijarTamano(float nuevoAncho, float nuevoAlto) {
-    if (nuevoAncho <= 0.f || nuevoAlto <= 0.f) throw std::invalid_argument("Estructura: el tamano debe ser positivo");
-    ancho = nuevoAncho;
-    alto = nuevoAlto;
-}
-
-void Estructura::fijarSoloApoyo(bool valor) {
-    soloApoyo = valor;
 }
 
 void Estructura::fijarCono(float radio, float apertura_) {
